@@ -8,19 +8,64 @@
 create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------------------
--- Preserve the prototype table, if present
+-- Preserve anything already in the project
+-- Any existing table or type with a name this migration needs (for example
+-- the prototype's `jobs` table, or a `job_pricing` table created earlier) is
+-- kept, renamed with a `_legacy` suffix, rather than overwritten. Legacy
+-- tables become read-only and administrator-only (see the security
+-- migration). The prototype's jobs can be imported afterwards with
+-- public.import_legacy_jobs().
 -- ---------------------------------------------------------------------------
 do $$
+declare
+  t text;
+  ty text;
+  c text;
 begin
-  if exists (
-    select 1 from information_schema.columns
-    where table_schema = 'public' and table_name = 'jobs' and column_name = 'job_data'
-  ) then
-    alter table public.jobs rename to jobs_legacy;
-    alter table public.jobs_legacy enable row level security;
-    -- Only administrators (defined below) may read legacy rows; policy added later.
+  foreach t in array array['profiles', 'jobs', 'job_labour', 'job_materials', 'job_check_results',
+                           'job_attachments', 'job_signatures', 'pricing_settings', 'app_settings',
+                           'job_pricing', 'job_material_prices', 'job_submissions', 'job_reviews',
+                           'audit_log']
+  loop
+    if to_regclass('public.' || t) is not null then
+      if to_regclass('public.' || t || '_legacy') is not null then
+        raise exception 'Both public.% and public.%_legacy already exist – please contact the developer', t, t;
+      end if;
+      execute format('alter table public.%I rename to %I', t, t || '_legacy');
+      execute format('alter table public.%I enable row level security', t || '_legacy');
+      -- Rename its constraints and indexes too (e.g. jobs_pkey, jobs_created_by_fkey)
+      -- so the new tables get the standard names the app relies on.
+      for c in select conname from pg_constraint
+               where conrelid = ('public.' || t || '_legacy')::regclass and conname like t || '\_%' escape '\'
+      loop
+        execute format('alter table public.%I rename constraint %I to %I',
+                       t || '_legacy', c, t || '_legacy' || substr(c, length(t) + 1));
+      end loop;
+      for c in select indexname from pg_indexes
+               where schemaname = 'public' and tablename = t || '_legacy' and indexname like t || '\_%' escape '\'
+                 and indexname not like t || '\_legacy%' escape '\'
+      loop
+        execute format('alter index public.%I rename to %I', c, t || '_legacy' || substr(c, length(t) + 1));
+      end loop;
+      raise notice 'Existing table public.% kept as public.%_legacy', t, t;
+    end if;
+  end loop;
+
+  foreach ty in array array['app_role', 'job_status', 'check_result', 'attachment_kind']
+  loop
+    if exists (select 1 from pg_type where typname = ty and typnamespace = 'public'::regnamespace) then
+      execute format('alter type public.%I rename to %I', ty, ty || '_legacy');
+      raise notice 'Existing type public.% kept as public.%_legacy', ty, ty;
+    end if;
+  end loop;
+
+  if to_regclass('public.job_number_seq') is not null then
+    alter sequence public.job_number_seq rename to job_number_seq_legacy;
   end if;
 end $$;
+
+-- An earlier sign-up trigger with the same name is replaced by the one below.
+drop trigger if exists on_auth_user_created on auth.users;
 
 -- ---------------------------------------------------------------------------
 -- Enumerations

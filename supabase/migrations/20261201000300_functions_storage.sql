@@ -468,8 +468,9 @@ begin
   if not public.is_admin() then
     raise exception 'Administrator access required' using errcode = '42501';
   end if;
-  if to_regclass('public.jobs_legacy') is null then
-    return 0;
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'jobs_legacy' and column_name = 'job_data') then
+    return 0; -- no prototype jobs to import
   end if;
 
   for rec in execute

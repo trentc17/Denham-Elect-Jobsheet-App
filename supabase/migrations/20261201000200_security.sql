@@ -304,15 +304,18 @@ create policy job_reviews_select on public.job_reviews for select to authenticat
 create policy audit_log_select on public.audit_log for select to authenticated
   using (public.is_admin());
 
--- Prototype data (if it existed): administrators only.
+-- Tables kept from before this app (renamed *_legacy): read-only, administrators only.
 do $$
+declare t text;
 begin
-  if to_regclass('public.jobs_legacy') is not null then
-    execute 'revoke all on public.jobs_legacy from anon, authenticated';
-    execute 'grant select on public.jobs_legacy to authenticated';
-    execute 'drop policy if exists jobs_legacy_admin on public.jobs_legacy';
-    execute 'create policy jobs_legacy_admin on public.jobs_legacy for select to authenticated using (public.is_admin())';
-  end if;
+  for t in select tablename from pg_tables where schemaname = 'public' and tablename like '%\_legacy' escape '\'
+  loop
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select on public.%I to authenticated', t);
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists %I on public.%I', t || '_admin', t);
+    execute format('create policy %I on public.%I for select to authenticated using (public.is_admin())', t || '_admin', t);
+  end loop;
 end $$;
 
 -- Helper functions used by policies must be callable by signed-in users.
