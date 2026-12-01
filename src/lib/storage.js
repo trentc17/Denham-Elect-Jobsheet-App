@@ -43,6 +43,17 @@ export async function fileAsDataUrl(path) {
   });
 }
 
+/** Delete every stored file for a job (used when a draft is deleted). */
+export async function removeJobFiles(jobId) {
+  const bucket = supabase.storage.from(STORAGE_BUCKET);
+  const paths = [];
+  for (const folder of ['photos', 'map', 'signatures', 'submitted']) {
+    const { data } = await bucket.list(`${jobId}/${folder}`, { limit: 1000 });
+    for (const f of data || []) paths.push(`${jobId}/${folder}/${f.name}`);
+  }
+  if (paths.length) await bucket.remove(paths);
+}
+
 export async function removeFiles(paths) {
   const list = paths.filter(p => p && !isDataUrl(p));
   if (!list.length) return;

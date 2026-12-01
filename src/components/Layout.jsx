@@ -25,7 +25,7 @@ export default function Layout({ children }) {
 
   return (
     <div className="shell">
-      <header className="topbar">
+      <header className={`topbar ${isAdmin ? 'is-admin' : ''}`}>
         <div className="topbar-inner">
           <Link to="/" className="brand" aria-label="Denham Electrical – home">
             <img src={LOGO_DATA_URI} alt="" className="brand-logo" />

@@ -19,3 +19,8 @@ dist-ssr
 # Supabase local
 supabase/.temp
 supabase/.branches
+
+# Test output
+e2e-screenshots
+playwright-report
+test-results

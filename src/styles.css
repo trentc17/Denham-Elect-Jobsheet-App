@@ -303,7 +303,7 @@ a { color: var(--gold-dark); }
 .men-row .reading input { width: 70px; }
 .seg { display: inline-flex; flex-shrink: 0; background: #efeeeb; border-radius: 10px; padding: 3px; gap: 3px; }
 .seg-btn { min-width: 52px; min-height: 40px; border: 0; border-radius: 8px; background: transparent; font-weight: 700; font-size: .82rem; color: var(--muted); transition: background .12s, color .12s; }
-.seg-btn:hover:not(:disabled) { background: rgba(255,255,255,.7); color: var(--black); }
+@media (hover: hover) { .seg-btn:not(.on):hover:not(:disabled) { background: rgba(255,255,255,.7); color: var(--black); } }
 .seg-btn.on-ok { background: var(--ok); color: #fff; box-shadow: var(--shadow-sm); }
 .seg-btn.on-na { background: var(--na); color: #fff; box-shadow: var(--shadow-sm); }
 .seg-btn:disabled { cursor: default; }
@@ -521,6 +521,7 @@ a { color: var(--gold-dark); }
 
 @media (max-width: 639px) {
   .topnav a span { display: none; }
+  .topbar.is-admin .brand-text { display: none; }
   .topnav a { padding: 10px; }
   .brand-text strong { font-size: .8rem; letter-spacing: .1em; }
 }

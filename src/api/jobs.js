@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { toSavePayload, uid } from '../lib/jobModel';
 import { isDataUrl } from '../lib/images';
-import { uploadDataUrl, uploadFile } from '../lib/storage';
+import { uploadDataUrl, uploadFile, removeJobFiles } from '../lib/storage';
 
 function unwrap({ data, error }) {
   if (error) throw error;
@@ -21,6 +21,7 @@ export async function listMyJobs(userId) {
 }
 
 export async function deleteDraft(id) {
+  await removeJobFiles(id).catch(() => {}); // must run while the draft still exists
   const rows = unwrap(await supabase.from('jobs').delete().eq('id', id).eq('status', 'draft').select('id'));
   if (!rows.length) throw new Error('Only drafts can be deleted.');
 }

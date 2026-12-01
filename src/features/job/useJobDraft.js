@@ -66,9 +66,10 @@ export function useJobDraft({ jobId, userId, initialJob = null, editable: editab
           dirty = true;
         } else {
           next = server;
-          if (local) deleteLocal(key).catch(() => {});
+          // Keep a clean copy so the job can be opened on site without signal.
+          persistLocal(server, false);
         }
-      } else if (local?.job) {
+      } else if (local?.job && (offline || local.dirty)) {
         next = normalizeJob(local.job);
         dirty = local.dirty !== false;
       } else if (initialJob) {
@@ -81,6 +82,7 @@ export function useJobDraft({ jobId, userId, initialJob = null, editable: editab
         setLoadState('ready');
         return;
       } else {
+        if (local && !offline) deleteLocal(key).catch(() => {}); // deleted elsewhere
         setLoadState(offline ? 'error' : 'notfound');
         setLoadError(offline ? 'You are offline and this job has not been saved on this device.' : '');
         return;
@@ -127,7 +129,7 @@ export function useJobDraft({ jobId, userId, initialJob = null, editable: editab
         const stillDirty = editVersion.current > savedVersion.current;
         persistLocal(next, stillDirty);
         if (stillDirty) { setSaveState('pending'); schedule(SAVE_DELAY); }
-        else { setSaveState('saved'); deleteLocal(keyRef.current).catch(() => {}); }
+        else setSaveState('saved');
         return result;
       } catch (e) {
         if (e?.hint === 'job_locked' || /can no longer be edited/i.test(e?.message || '')) {
@@ -198,9 +200,9 @@ export function useJobDraft({ jobId, userId, initialJob = null, editable: editab
     setJobState(next);
     setSaveState('saved');
     setLastSavedAt(next.updatedAt);
-    deleteLocal(keyRef.current).catch(() => {});
+    persistLocal(next, false);
     return next;
-  }, [jobId]);
+  }, [jobId, persistLocal]);
 
   // ---- resilience: retry when back online; save when the app is hidden ----
   useEffect(() => {

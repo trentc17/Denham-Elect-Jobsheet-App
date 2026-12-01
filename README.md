@@ -1,16 +1,54 @@
-# React + Vite
+# Denham Electrical – Job Sheets
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The Denham Electrical two-page paper job sheet (job sheet + Compulsory Installation Check and Test Sheet), as an iPhone-friendly web app with an office dashboard.
 
-Currently, two official plugins are available:
+- **Electricians** fill in job sheets on site – labour, materials, all 28 installation checks and test readings, site map, photos, client and Denham signatures – and submit them. Works with poor or no signal.
+- **The office** reviews submissions, corrects them (with a full audit trail), prices them with GST, returns or approves them, and keeps a priced PDF that reproduces the paper sheet.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Built with React + Vite and Supabase (Postgres, Auth, Storage, Edge Functions).
 
-## React Compiler
+| Document | |
+|---|---|
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step go-live: Supabase, hosting, domain, first admin |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | How electricians and the office use it |
+| [docs/SECURITY.md](docs/SECURITY.md) | Roles, permissions and how they're enforced |
+| [docs/BACKUP_AND_RECOVERY.md](docs/BACKUP_AND_RECOVERY.md) | Backups and restore procedures |
+| [docs/TECHNICAL_ASSESSMENT.md](docs/TECHNICAL_ASSESSMENT.md) | Assessment of the prototype, what was built, testing, known limitations |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Local development
 
-## Expanding the ESLint configuration
+Requires Node.js 22 and Docker.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm ci
+npm run db:start               # local Supabase with all migrations applied
+node scripts/seed-local.mjs    # demo users (see below)
+cp .env.example .env.local     # points the app at the local Supabase
+npm run dev                    # http://localhost:5173
+```
+
+Demo accounts (local only): `office@denham.test` / `Office-pass-123` (administrator), `sam@denham.test` and `alex@denham.test` / `Sparky-pass-123` (electricians). Local emails (invites, password resets) appear at http://127.0.0.1:54324.
+
+Without `.env.local` the app connects to the production Supabase project.
+
+## Tests
+
+```bash
+npm run lint
+npm test                       # unit tests (pricing, GST, formatting, job model)
+npm run test:db                # database security & workflow (needs local Supabase)
+npm run build && npx vite preview --host 127.0.0.1 --port 4173 &
+E2E_URL=http://127.0.0.1:4173 npm run test:e2e   # browser tests, iPhone + desktop
+```
+
+All of these run in GitHub Actions on every pull request.
+
+## Project layout
+
+```
+src/            app (see docs/TECHNICAL_ASSESSMENT.md for the full tree)
+supabase/       migrations, edge function, database tests, local config
+e2e/            end-to-end browser tests
+scripts/        local seed data, backup and restore
+docs/           documentation
+```

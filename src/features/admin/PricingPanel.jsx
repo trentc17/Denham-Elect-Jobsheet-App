@@ -17,7 +17,7 @@ export default function PricingPanel({ job, pricing, setPricing, materialPrices,
     <div className="pricing">
       <Section
         title="Labour charges"
-        subtitle="Hours come from the electrician's job sheet; correct them on the Edit tab if needed."
+        subtitle="Hours come from the electrician's job sheet; correct them on the Correct tab if needed."
         actions={!readOnly && <Button size="sm" onClick={onApplyDefaults}>Apply standard rates</Button>}
       >
         <div className="price-table">
