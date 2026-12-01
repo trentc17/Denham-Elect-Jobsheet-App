@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './supabase';
+import { BRAND, LOGO_DATA_URI } from './brand';
 
 import './App.css';
 
@@ -152,7 +153,7 @@ const formatDate = (date) => {
 
         body {
           font-family: Arial, sans-serif;
-          color: #17243a;
+          color: #111111;
           font-size: 9px;
           margin: 0;
         }
@@ -160,7 +161,7 @@ const formatDate = (date) => {
         h1 { font-size: 19px; margin: 0; }
         h2 {
           font-size: 14px;
-          border-bottom: 2px solid #17243a;
+          border-bottom: 2px solid #d4a448;
           padding-bottom: 4px;
           margin: 10px 0 7px;
         }
@@ -170,11 +171,23 @@ const formatDate = (date) => {
         }
 
         .header {
-          background: #17243a;
+          background: #111111;
           color: white;
           padding: 10px;
           margin-bottom: 9px;
+          border-bottom: 3px solid #d4a448;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
         }
+
+        .header img { width: 46px; height: auto; display: block; }
+
+        .header h1 { color: #d4a448; letter-spacing: 1.5px; }
+
+        .subtitle { color: #c9c9c9; }
 
         .subtitle {
           margin-top: 4px;
@@ -215,7 +228,7 @@ const formatDate = (date) => {
         }
 
         th {
-          background: #e9edf3;
+          background: #ededec;
           font-size: 8px;
         }
 
@@ -249,7 +262,7 @@ const formatDate = (date) => {
 
         .grand-total td {
           font-weight: bold;
-          border-top: 2px solid #17243a;
+          border-top: 2px solid #d4a448;
         }
 
         .section { margin-top: 8px; }
@@ -303,7 +316,7 @@ const formatDate = (date) => {
         .check-table th:nth-child(4) { width: 6%; }
 
         .group-row td {
-          background: #e9edf3;
+          background: #ededec;
           font-weight: bold;
           padding: 3px;
         }
@@ -369,8 +382,11 @@ const formatDate = (date) => {
 
     <body>
       <div class="header">
-        <h1>DENHAM ELECTRICAL</h1>
-        <div class="subtitle">JOB SHEET & INSTALLATION RECORD</div>
+        <img src="${LOGO_DATA_URI}" alt="Denham Electrical logo">
+        <div>
+          <h1>DENHAM ELECTRICAL</h1>
+          <div class="subtitle">JOB SHEET & INSTALLATION RECORD</div>
+        </div>
       </div>
 
       <h2>Job Sheet</h2>
@@ -482,8 +498,11 @@ const formatDate = (date) => {
 
       <div class="page-two">
         <div class="header">
-          <h1>DENHAM ELECTRICAL</h1>
-          <div class="subtitle">COMPULSORY INSTALLATION CHECK AND TEST SHEET</div>
+          <img src="${LOGO_DATA_URI}" alt="Denham Electrical logo">
+          <div>
+            <h1>DENHAM ELECTRICAL</h1>
+            <div class="subtitle">COMPULSORY INSTALLATION CHECK AND TEST SHEET</div>
+          </div>
         </div>
 
         <table class="check-table">
@@ -574,7 +593,7 @@ function MapDrawingPad({ value, onChange }) {
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#172b4d';
+    ctx.strokeStyle = BRAND.black;
   }
 
   function draw(e) {
@@ -830,15 +849,9 @@ if (authLoading) {
 
 if (!session) {
   return (
-    <div style={{
-      maxWidth: '420px',
-      margin: '80px auto',
-      padding: '30px',
-      background: '#ffffff',
-      borderRadius: '12px',
-      boxShadow: '0 4px 20px rgba(0,0,0,0.1)'
-    }}>
-      <h2 style={{ color: '#172b4d' }}>Denham Electrical</h2>
+    <div className="login-card">
+      <img className="brand-logo" src={LOGO_DATA_URI} alt="Denham Electrical logo" />
+      <h2>DENHAM ELECTRICAL</h2>
       <p>Please sign in to continue.</p>
 
       <form onSubmit={async (e) => {
@@ -858,7 +871,6 @@ if (!session) {
           type="email"
           placeholder="Email address"
           required
-          style={{ width: '100%', padding: '12px', marginBottom: '12px' }}
         />
 
         <input
@@ -866,18 +878,9 @@ if (!session) {
           type="password"
           placeholder="Password"
           required
-          style={{ width: '100%', padding: '12px', marginBottom: '16px' }}
         />
 
-        <button type="submit" style={{
-          width: '100%',
-          padding: '12px',
-          background: '#172b4d',
-          color: '#ffffff',
-          border: 'none',
-          borderRadius: '6px',
-          cursor: 'pointer'
-        }}>
+        <button type="submit" className="primary-button">
           Sign in
         </button>
       </form>
@@ -887,7 +890,7 @@ if (!session) {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand"><div className="brand-mark">DE</div><div><h1>DENHAM ELECTRICAL</h1><span>JOB SHEET & INSTALLATION RECORD</span></div></div>
+        <div className="brand"><img className="brand-logo" src={LOGO_DATA_URI} alt="Denham Electrical logo" /><div><h1>DENHAM ELECTRICAL</h1><span>JOB SHEET & INSTALLATION RECORD</span></div></div>
         <div className="topbar-status">JOB SHEET</div>
       </header>
 
@@ -901,6 +904,7 @@ if (!session) {
   <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '15px' }}>
     <button
       type="button"
+      className="secondary-button"
       onClick={() => {
         setShowMyJobs(true);
         loadMyJobs();

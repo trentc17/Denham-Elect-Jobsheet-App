@@ -1,10 +1,10 @@
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 
 :root {
   font-family: 'DM Sans', sans-serif;
-  color: #17243a;
-  background: #f4f6f9;
+  color: #1a1a1a;
+  background: #f5f5f4;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -37,7 +37,7 @@ button:disabled {
 }
 
 .topbar {
-  background: #101e36;
+  background: #111111;
   color: white;
   min-height: 82px;
   padding: 16px max(5%, calc((100% - 1100px) / 2));
@@ -56,8 +56,8 @@ button:disabled {
 .brand-mark {
   width: 46px;
   height: 46px;
-  border: 2px solid #c5a15b;
-  color: #d8b66e;
+  border: 2px solid #d4a448;
+  color: #d4a448;
   display: grid;
   place-items: center;
   font-family: Manrope, sans-serif;
@@ -73,13 +73,13 @@ button:disabled {
 }
 
 .brand span {
-  color: #b9c3d1;
+  color: #c9c9c9;
   font-size: 10px;
   letter-spacing: 1.2px;
 }
 
 .topbar-status {
-  border: 1px solid #526078;
+  border: 1px solid #555555;
   padding: 7px 12px;
   border-radius: 4px;
   font-size: 10px;
@@ -97,7 +97,7 @@ button:disabled {
 }
 
 .eyebrow {
-  color: #ad8847;
+  color: #8a6a1f;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 2px;
@@ -108,11 +108,11 @@ button:disabled {
   font-family: Manrope, sans-serif;
   font-size: clamp(25px, 4vw, 34px);
   margin: 0;
-  color: #101e36;
+  color: #111111;
 }
 
 .subheading {
-  color: #778295;
+  color: #6f6f6f;
   font-size: 14px;
   margin-top: 8px;
 }
@@ -121,7 +121,7 @@ button:disabled {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background: white;
-  border: 1px solid #e4e8ee;
+  border: 1px solid #e6e6e4;
   border-radius: 8px;
   margin-bottom: 24px;
   overflow: hidden;
@@ -134,7 +134,7 @@ button:disabled {
   gap: 10px;
   padding: 18px 8px;
   background: white;
-  color: #788397;
+  color: #6f6f6f;
   border: 0;
   border-bottom: 3px solid transparent;
   font-size: 13px;
@@ -142,9 +142,9 @@ button:disabled {
 }
 
 .step-button.active {
-  color: #101e36;
-  border-bottom-color: #c4a05c;
-  background: #fbfaf7;
+  color: #111111;
+  border-bottom-color: #d4a448;
+  background: #fbf8f0;
 }
 
 .step-button.completed {
@@ -157,22 +157,22 @@ button:disabled {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #edf0f4;
+  background: #ededec;
   font-size: 11px;
 }
 
 .active .step-number {
-  background: #101e36;
+  background: #111111;
   color: white;
 }
 
 .panel {
   background: white;
-  border: 1px solid #e4e8ee;
+  border: 1px solid #e6e6e4;
   border-radius: 8px;
   padding: 25px;
   margin-bottom: 20px;
-  box-shadow: 0 2px 8px rgba(16, 30, 54, .025);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .03);
 }
 
 .panel-heading {
@@ -180,14 +180,14 @@ button:disabled {
 }
 
 .panel-heading h3 {
-  color: #101e36;
+  color: #111111;
   font-family: Manrope, sans-serif;
   font-size: 18px;
   margin: 0 0 6px;
 }
 
 .panel-heading p {
-  color: #8791a1;
+  color: #7a7a7a;
   font-size: 13px;
   margin: 0;
 }
@@ -203,7 +203,7 @@ button:disabled {
   flex-direction: column;
   gap: 8px;
   margin-bottom: 18px;
-  color: #354259;
+  color: #333333;
   font-size: 12px;
   font-weight: 600;
 }
@@ -215,9 +215,9 @@ button:disabled {
 .field input,
 .field textarea {
   width: 100%;
-  border: 1px solid #dce1e9;
+  border: 1px solid #dcdcda;
   background: #fff;
-  color: #17243a;
+  color: #1a1a1a;
   border-radius: 5px;
   padding: 12px;
   outline: none;
@@ -227,8 +227,8 @@ button:disabled {
 
 .field input:focus,
 .field textarea:focus {
-  border-color: #b89551;
-  box-shadow: 0 0 0 3px rgba(184, 149, 81, .12);
+  border-color: #d4a448;
+  box-shadow: 0 0 0 3px rgba(212, 164, 72, .18);
 }
 
 .field textarea {
@@ -241,7 +241,7 @@ button:disabled {
   grid-template-columns: 2fr 1.2fr .8fr 1.5fr;
   gap: 12px;
   padding: 14px;
-  background: #f7f8fa;
+  background: #f7f7f6;
   border-radius: 6px;
   margin-bottom: 12px;
 }
@@ -256,45 +256,45 @@ button:disabled {
 }
 
 .secondary-button {
-  color: #263650;
+  color: #1a1a1a;
   background: white;
-  border: 1px solid #d5dbe4;
+  border: 1px solid #d6d6d4;
 }
 
 .secondary-button:hover {
-  background: #f3f5f8;
+  background: #f3f3f2;
 }
 
 .primary-button {
   color: white;
-  background: #101e36;
-  border: 1px solid #101e36;
+  background: #111111;
+  border: 1px solid #111111;
 }
 
 .primary-button:hover {
-  background: #1c3457;
+  background: #2b2b2b;
 }
 
 .check-progress {
   display: inline-block;
   margin-top: 15px;
   padding: 7px 11px;
-  background: #f3f5f8;
-  color: #354259;
+  background: #f3f3f2;
+  color: #333333;
   border-radius: 4px;
   font-size: 12px;
   font-weight: 700;
 }
 
 .check-group {
-  border-top: 1px solid #e8ebf0;
+  border-top: 1px solid #e8e8e6;
   padding-top: 18px;
   margin-top: 18px;
 }
 
 .check-group h4,
 .review-section h4 {
-  color: #101e36;
+  color: #111111;
   font-family: Manrope, sans-serif;
   font-size: 14px;
   margin: 0 0 12px;
@@ -305,8 +305,8 @@ button:disabled {
   align-items: flex-start;
   gap: 12px;
   padding: 12px 5px;
-  border-bottom: 1px solid #f0f2f5;
-  color: #46536a;
+  border-bottom: 1px solid #f0f0ef;
+  color: #444444;
   font-size: 13px;
   line-height: 1.5;
   cursor: pointer;
@@ -314,7 +314,7 @@ button:disabled {
 
 .check-row input,
 .declaration input {
-  accent-color: #b18c4c;
+  accent-color: #b8892c;
   width: 17px;
   height: 17px;
   flex-shrink: 0;
@@ -327,7 +327,7 @@ button:disabled {
 }
 
 .review-item {
-  background: #f6f7f9;
+  background: #f6f6f5;
   border-radius: 5px;
   padding: 14px;
   display: flex;
@@ -336,25 +336,25 @@ button:disabled {
 }
 
 .review-item span {
-  color: #8490a1;
+  color: #7a7a7a;
   font-size: 11px;
 }
 
 .review-item strong {
   font-size: 13px;
-  color: #17243a;
+  color: #1a1a1a;
   overflow-wrap: anywhere;
 }
 
 .review-section {
-  border-top: 1px solid #e8ebf0;
+  border-top: 1px solid #e8e8e6;
   padding-top: 18px;
   margin-top: 20px;
 }
 
 .review-section p {
   font-size: 13px;
-  color: #59667b;
+  color: #555555;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -365,7 +365,7 @@ button:disabled {
   gap: 10px;
   padding: 16px 0 0;
   font-size: 13px;
-  color: #46536a;
+  color: #444444;
 }
 
 .bottom-navigation {
@@ -377,10 +377,10 @@ button:disabled {
 }
 
 .footer {
-  border-top: 1px solid #e3e7ed;
+  border-top: 1px solid #e4e4e2;
   text-align: center;
   padding: 24px;
-  color: #98a1af;
+  color: #8c8c8c;
   font-size: 10px;
   letter-spacing: 1.5px;
 }
@@ -432,7 +432,7 @@ button:disabled {
   }
 }
 /* Add these styles to the END of src/App.css. Existing branding styles are retained. */
-.save-status{font-size:12px;color:#55705f;margin:-12px 0 16px}.table-wrap{width:100%;overflow-x:auto;margin:12px 0}.entry-table{width:100%;border-collapse:collapse;min-width:720px}.entry-table th,.entry-table td{border:1px solid #d9dee6;padding:7px;text-align:left}.entry-table th{background:#eef1f5;color:#17243a;font-size:12px}.entry-table input{width:100%;min-width:65px;border:1px solid #d8dde5;border-radius:5px;padding:8px;font:inherit}.icon-button{border:0;background:#f3eaea;color:#8a3030;border-radius:6px;font-size:20px;width:30px;height:30px}.cost-grid{display:grid;gap:10px}.cost-line{display:grid;grid-template-columns:minmax(180px,1fr) repeat(2,minmax(100px,180px));gap:12px;align-items:end;padding:10px 0;border-bottom:1px solid #e5e8ed}.cost-line strong{padding-bottom:10px}.totals-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}.signature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}.signature-card{border:1px solid #dce1e8;border-radius:10px;padding:14px}.signature-card h4{margin:0 0 12px}.terms-text{margin-top:18px;padding:14px;background:#f5f6f8;border:1px solid #e1e4e9;border-radius:8px;font-size:12px;line-height:1.55}.terms-text p{margin:8px 0 0}.helper-text{font-size:12px;color:#687386;line-height:1.5}.check-summary{display:flex;justify-content:space-between;gap:12px;padding:12px;background:#f3f5f8;border-radius:8px;margin:12px 0 18px;font-size:13px}.paper-check-group{margin-top:18px}.paper-check-group>h4{background:#263750;color:#fff;padding:9px 12px;border-radius:5px;margin:0}.paper-check-row{display:grid;grid-template-columns:minmax(180px,1fr) minmax(110px,190px) 112px;gap:10px;align-items:center;padding:9px 8px;border-bottom:1px solid #e0e4e9;font-size:13px}.check-options{display:flex;gap:12px;justify-content:flex-end}.check-options label{display:flex;align-items:center;gap:5px;white-space:nowrap}.check-options input,.declaration input{width:17px;height:17px;accent-color:#172b49}.check-result label{display:flex;align-items:center;gap:5px;font-size:12px}.check-result input{width:80px;min-width:0;border:1px solid #d5dbe4;border-radius:5px;padding:6px}.men-readings{display:flex;gap:6px;grid-column:1/3}.men-readings .field{min-width:0;flex:1}.men-readings .field input{padding:6px}.map-upload{margin-top:12px}.map-preview{margin-top:12px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}.map-preview img{max-width:100%;max-height:360px;object-fit:contain;border:1px solid #dce1e8;border-radius:8px}.declaration{display:flex;align-items:flex-start;gap:10px;margin-top:20px;line-height:1.5}.review-section{margin-top:16px}.review-section p{white-space:pre-wrap}.review-grid{margin-bottom:14px}
+.save-status{font-size:12px;color:#55705f;margin:-12px 0 16px}.table-wrap{width:100%;overflow-x:auto;margin:12px 0}.entry-table{width:100%;border-collapse:collapse;min-width:720px}.entry-table th,.entry-table td{border:1px solid #dadad8;padding:7px;text-align:left}.entry-table th{background:#efefee;color:#1a1a1a;font-size:12px}.entry-table input{width:100%;min-width:65px;border:1px solid #d9d9d7;border-radius:5px;padding:8px;font:inherit}.icon-button{border:0;background:#f3eaea;color:#8a3030;border-radius:6px;font-size:20px;width:30px;height:30px}.cost-grid{display:grid;gap:10px}.cost-line{display:grid;grid-template-columns:minmax(180px,1fr) repeat(2,minmax(100px,180px));gap:12px;align-items:end;padding:10px 0;border-bottom:1px solid #e6e6e4}.cost-line strong{padding-bottom:10px}.totals-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}.signature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}.signature-card{border:1px solid #dcdcda;border-radius:10px;padding:14px}.signature-card h4{margin:0 0 12px}.terms-text{margin-top:18px;padding:14px;background:#f5f5f4;border:1px solid #e2e2e0;border-radius:8px;font-size:12px;line-height:1.55}.terms-text p{margin:8px 0 0}.helper-text{font-size:12px;color:#666666;line-height:1.5}.check-summary{display:flex;justify-content:space-between;gap:12px;padding:12px;background:#f3f3f2;border-radius:8px;margin:12px 0 18px;font-size:13px}.paper-check-group{margin-top:18px}.paper-check-group>h4{background:#1a1a1a;color:#fff;padding:9px 12px;border-radius:5px;margin:0}.paper-check-row{display:grid;grid-template-columns:minmax(180px,1fr) minmax(110px,190px) 112px;gap:10px;align-items:center;padding:9px 8px;border-bottom:1px solid #e1e1df;font-size:13px}.check-options{display:flex;gap:12px;justify-content:flex-end}.check-options label{display:flex;align-items:center;gap:5px;white-space:nowrap}.check-options input,.declaration input{width:17px;height:17px;accent-color:#111111}.check-result label{display:flex;align-items:center;gap:5px;font-size:12px}.check-result input{width:80px;min-width:0;border:1px solid #d6d6d4;border-radius:5px;padding:6px}.men-readings{display:flex;gap:6px;grid-column:1/3}.men-readings .field{min-width:0;flex:1}.men-readings .field input{padding:6px}.map-upload{margin-top:12px}.map-preview{margin-top:12px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}.map-preview img{max-width:100%;max-height:360px;object-fit:contain;border:1px solid #dcdcda;border-radius:8px}.declaration{display:flex;align-items:flex-start;gap:10px;margin-top:20px;line-height:1.5}.review-section{margin-top:16px}.review-section p{white-space:pre-wrap}.review-grid{margin-bottom:14px}
 @media(max-width:700px){.cost-line{grid-template-columns:1fr 1fr}.cost-line strong{grid-column:1/-1}.totals-grid{grid-template-columns:1fr}.signature-grid{grid-template-columns:1fr}.paper-check-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.check-result{grid-column:1/-1;grid-row:2}.men-readings{grid-column:1/-1;grid-row:3}.check-options{grid-column:2;grid-row:1}.check-description{grid-column:1;grid-row:1}.check-summary{flex-direction:column}.entry-table{min-width:760px}}
 .map-drawing-section {
   margin-top: 16px;
@@ -441,7 +441,7 @@ button:disabled {
 
 .map-drawing-help {
   font-size: 13px;
-  color: #64748b;
+  color: #6f6f6f;
   margin: 6px 0 10px;
 }
 
@@ -450,9 +450,30 @@ button:disabled {
   width: 100%;
   height: 220px;
   background: #fff;
-  border: 1px solid #aeb8c5;
+  border: 1px solid #b5b5b3;
   border-radius: 6px;
   touch-action: none;
   cursor: crosshair;
   margin-bottom: 10px;
 }
+
+/* ---- Denham Electrical brand: black, gold and silver ---- */
+.topbar { background: #111111; border-bottom: 3px solid #d4a448; text-align: left; }
+.brand-logo { width: 58px; height: auto; display: block; flex-shrink: 0; }
+.brand h1 { font-family: Montserrat, Manrope, sans-serif; font-weight: 800; color: #d4a448; letter-spacing: 2px; }
+.brand span { color: #c9c9c9; }
+.topbar-status { border-color: #d4a448; color: #d4a448; }
+.active .step-number { background: #111111; color: #d4a448; }
+.primary-button { color: #ffffff; background: #111111; border-color: #111111; box-shadow: inset 0 -3px 0 #d4a448; }
+.primary-button:hover { background: #2b2b2b; }
+.primary-button:disabled:hover { background: #111111; }
+.paper-check-group > h4 { border-left: 4px solid #d4a448; }
+.check-options input, .declaration input { accent-color: #b8892c; }
+.footer { color: #8c8c8c; }
+.login-card { max-width: 420px; margin: 80px auto; padding: 30px; background: #ffffff; border-radius: 12px; border-top: 4px solid #d4a448; box-shadow: 0 4px 20px rgba(0,0,0,.1); text-align: left; }
+.login-card .brand-logo { width: 72px; margin-bottom: 12px; }
+.login-card h2 { font-family: Montserrat, Manrope, sans-serif; font-weight: 800; letter-spacing: 1.5px; color: #111111; font-size: 20px; margin: 0 0 6px; }
+.login-card input { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #dcdcda; border-radius: 5px; }
+.login-card input:focus { outline: none; border-color: #d4a448; box-shadow: 0 0 0 3px rgba(212,164,72,.18); }
+.login-card button { width: 100%; margin-top: 4px; }
+@media (max-width: 650px) { .brand-logo { width: 44px; } }
