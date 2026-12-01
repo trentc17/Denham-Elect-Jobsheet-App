@@ -297,3 +297,39 @@ test('the last active administrator cannot be removed', async () => {
     assert.ok(r.error);
   }
 });
+
+test('free plan support: keep-alive, storage usage and freeing space', async () => {
+  const anon = createClient(URL, ANON, { auth: { persistSession: false } });
+  const ka = await anon.rpc('keep_alive');
+  assert.ifError(ka.error);
+  assert.equal(ka.data, true, 'keep-alive works with the public key');
+
+  const A = users.elecA.client, Ad = users.admin.client;
+  assert.ok((await A.rpc('storage_usage')).error, 'electrician cannot see storage usage');
+  assert.ok((await A.rpc('free_job_storage', { p_job_id: jobA })).error, 'electrician cannot free storage');
+  assert.ok((await anon.rpc('storage_usage')).error, 'anonymous cannot see storage usage');
+
+  const usage = (await Ad.rpc('storage_usage')).data;
+  assert.ok(usage.totalBytes > 0 && usage.fileCount > 0);
+  const before = (await Ad.rpc('job_files_summary', { p_job_id: jobA })).data;
+  assert.equal(before.photos, 1);
+  assert.equal(before.pdfs, 2);
+
+  // jobA is completed (previous test); a draft can't be freed
+  const draft = randomUUID();
+  assert.ifError((await A.rpc('save_job', { p_job: sampleJob(draft) })).error);
+  assert.ok((await Ad.rpc('free_job_storage', { p_job_id: draft })).error, 'drafts cannot be freed');
+
+  const res = await Ad.rpc('free_job_storage', { p_job_id: jobA });
+  assert.ifError(res.error);
+  assert.equal(res.data.removed, 3);
+  const after = (await Ad.rpc('get_job', { p_job_id: jobA })).data;
+  assert.equal(after.photos.length, 0);
+  assert.equal(after.pdfs.length, 0);
+  assert.equal(after.details.address, '1 Test St, Denham WA', 'job details kept');
+  assert.equal(after.signatures.client.namePosition, 'J Smith - Owner', 'signatures kept');
+  const { data: reviews } = await Ad.from('job_reviews').select('action').eq('job_id', jobA);
+  assert.ok(reviews.some(r => r.action === 'files_removed'), 'recorded in history');
+  const { data: row } = await Ad.from('jobs').select('files_removed_at').eq('id', jobA).single();
+  assert.ok(row.files_removed_at);
+});

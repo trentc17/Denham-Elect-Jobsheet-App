@@ -11,8 +11,9 @@
 
 ## Backup layers
 
-1. **Supabase automatic backups (Pro plan)** – daily, kept for 7 days. Optional *Point-in-Time Recovery* add-on restores to any second. Supabase dashboard → *Database → Backups*. **The Free plan has no backups.**
-2. **Off-site nightly backup (included, optional)** – `.github/workflows/backup.yml` dumps the database and downloads every stored file each night, kept for 30 days as a private GitHub artifact. To switch it on, add these *repository secrets* (GitHub → Settings → Secrets and variables → Actions):
+1. **Approved PDFs on the office computer (all plans)** – the finished, priced job sheet for every job. Keep that folder backed up (cloud drive or external disk). On the Free plan this is your main record; use *Free up space* only after the PDF is saved.
+1. **Supabase automatic backups (Pro plan only)** – daily, kept for 7 days. Optional *Point-in-Time Recovery* add-on restores to any second. Supabase dashboard → *Database → Backups*. **The Free plan has no backups you can restore** – use the nightly backup below if you want drafts, history and users protected too.
+2. **Off-site nightly backup (included, optional, works on the Free plan)** – `.github/workflows/backup.yml` dumps the database and downloads every stored file each night, kept for 30 days as a private GitHub artifact. To switch it on, add these *repository secrets* (GitHub → Settings → Secrets and variables → Actions):
    - `SUPABASE_DB_URL` – *Supabase → Connect → Session pooler* connection string, with your database password
    - `SUPABASE_URL` – `https://kbpoxtqgpxhupmgcqesa.supabase.co`
    - `SUPABASE_SERVICE_ROLE_KEY` – *Project Settings → API Keys → secret key*
@@ -32,6 +33,12 @@ Admin → open the job → *History*. The change log shows every field before an
 
 ### A job or file was deleted
 Electricians can only delete their own unsubmitted drafts. For anything else, restore the backup into a **new** temporary Supabase project (below), then copy the needed rows across with the SQL editor, and the files with `node scripts/backup-storage.mjs`.
+
+### A job's photos were removed with *Free up space*
+They can't be brought back from Supabase. Use the approved PDF saved on the office computer (it contains the photos), or the nightly backup's `storage/` folder from before that date.
+
+### The project was paused (Free plan)
+Supabase dashboard → the project → **Restore project**. Takes a few minutes; nothing is lost. The keep-alive workflow normally prevents this – check it's still enabled under *Actions*.
 
 ### The whole database needs to go back in time (Pro)
 Supabase dashboard → *Database → Backups* → choose a daily backup (or a point in time with PITR) → *Restore*. The project is unavailable for a few minutes. Anything entered after that point is lost, except unsynced work still on phones, which syncs again afterwards.

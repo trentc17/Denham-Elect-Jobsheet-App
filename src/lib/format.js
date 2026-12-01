@@ -57,3 +57,11 @@ export function sanitizeDecimal(value) {
   if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '');
   return v;
 }
+
+export function formatBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 ** 2) return `${Math.round(n / 1024)} KB`;
+  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(n < 10 * 1024 ** 2 ? 1 : 0)} MB`;
+  return `${(n / 1024 ** 3).toFixed(2)} GB`;
+}

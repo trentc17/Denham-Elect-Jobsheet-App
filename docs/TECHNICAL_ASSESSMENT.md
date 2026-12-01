@@ -71,6 +71,6 @@ docs/                   deployment, security, backups, user guide
 - **Material costs** are treated as GST-inclusive with ex-GST derived (overridable), matching the "$ COST / $ COST EXC. GST" columns.
 - **Same job edited on two devices at once:** the last save wins.
 - **Lists refresh** when the app is opened or regains focus (not live push).
-- **Removed photos / redrawn maps** leave the superseded file in storage (small cost; deleting a draft removes all its files).
-- **Supabase Free plan** has no backups and pauses when idle – use Pro for production.
+- **Removed photos / redrawn maps** on a draft leave the superseded file in storage (small; *Free up space* and deleting a draft both clean up).
+- **Supabase Free plan** (chosen for the current three-person team): keep-alive workflow prevents pausing; *Free up space* and the storage meter manage the 1 GB file allowance; approved PDFs are kept on the office computer, with the optional nightly backup for everything else.
 - **Email delivery:** configure custom SMTP before inviting staff.

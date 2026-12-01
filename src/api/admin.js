@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { uploadFile } from '../lib/storage';
+import { STORAGE_BUCKET } from '../lib/supabase';
 
 function unwrap({ data, error }) {
   if (error) throw error;
@@ -153,4 +154,34 @@ export async function getAudit(jobId) {
 
 export async function importLegacyJobs() {
   return unwrap(await supabase.rpc('import_legacy_jobs'));
+}
+
+// ---------------------------------------------------------------- storage
+export const storageUsage = () => supabase.rpc('storage_usage').then(unwrap);
+export const jobFilesSummary = id => supabase.rpc('job_files_summary', { p_job_id: id }).then(unwrap);
+
+export async function getFilesRemovedAt(id) {
+  const row = unwrap(await supabase.from('jobs').select('files_removed_at').eq('id', id).single());
+  return row.files_removed_at;
+}
+
+/**
+ * "Free up space": delete a finished job's photos and PDFs from cloud storage,
+ * then remove their records. Files go first so that a failure part-way leaves
+ * nothing pointing at missing files, and pressing the button again finishes it.
+ * Job details, checks, readings, signatures and the site map are kept.
+ */
+export async function freeJobStorage(jobId) {
+  const bucket = supabase.storage.from(STORAGE_BUCKET);
+  const paths = [];
+  for (const folder of ['photos', 'submitted', 'approved']) {
+    const { data, error } = await bucket.list(`${jobId}/${folder}`, { limit: 1000 });
+    if (error) throw error;
+    for (const f of data) paths.push(`${jobId}/${folder}/${f.name}`);
+  }
+  for (let i = 0; i < paths.length; i += 100) {
+    const { error } = await bucket.remove(paths.slice(i, i + 100));
+    if (error) throw error;
+  }
+  return unwrap(await supabase.rpc('free_job_storage', { p_job_id: jobId }));
 }

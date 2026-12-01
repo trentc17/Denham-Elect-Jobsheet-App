@@ -11,11 +11,12 @@ import Icon from '../../components/Icon';
 import { useToast } from '../../components/Toast';
 import { jobTitle, validateForSubmit } from '../../lib/jobModel';
 import { computeTotals } from '../../lib/pricing';
-import { formatDateTime, formatCents } from '../../lib/format';
+import { formatDateTime, formatCents, formatBytes } from '../../lib/format';
 import { getAppSettings } from '../../api/jobs';
 import {
   startReview, returnJob, approveJob, completeJob, addApprovedPdf,
   getJobPricing, saveJobPricing, getPricingSettings,
+  jobFilesSummary, freeJobStorage, getFilesRemovedAt,
 } from '../../api/admin';
 import { friendlyError } from '../../api/errors';
 import { generateJobPdf, downloadBlob, pdfFileName } from '../pdf/generatePdf';
@@ -50,6 +51,8 @@ export default function AdminJobPage() {
   const [busy, setBusy] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const reviewStarted = useRef(false);
+  const [files, setFiles] = useState(null); // { photos, pdfs, bytes, removedAt }
+  const [savedLocally, setSavedLocally] = useState(false);
 
   const setPricing = useCallback(fn => { setPricingState(fn); setPricingDirty(true); }, []);
   const setMaterialPrices = useCallback(fn => { setMaterialPricesState(fn); setPricingDirty(true); }, []);
@@ -72,6 +75,13 @@ export default function AdminJobPage() {
     setPricingDirty(false);
   }, [jobId]);
 
+  useEffect(() => {
+    let live = true;
+    Promise.all([jobFilesSummary(jobId), getFilesRemovedAt(jobId)])
+      .then(([sum, removedAt]) => live && setFiles({ ...sum, removedAt }))
+      .catch(() => {});
+    return () => { live = false; };
+  }, [jobId, refreshKey]);
   useEffect(() => { getAppSettings().then(setSettings).catch(() => {}); loadPricing().catch(e => toast.error(friendlyError(e))); }, [loadPricing, toast]);
 
   // Opening a new submission moves it to "Awaiting review".
@@ -149,6 +159,22 @@ export default function AdminJobPage() {
       downloadBlob(blob, pdfFileName(job, kind === 'pdf_approved' ? 'approved' : 'submitted'));
     } catch (e) {
       toast.error(friendlyError(e));
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function freeSpace() {
+    setBusy('free');
+    try {
+      const res = await freeJobStorage(job.id);
+      await reload();
+      setRefreshKey(k => k + 1);
+      setModal(null);
+      setSavedLocally(false);
+      toast.success(`Space freed – ${res.removed} file${res.removed === 1 ? '' : 's'} removed from the cloud.`);
+    } catch (e) {
+      toast.error(`${friendlyError(e)} Nothing was lost – try again.`);
     } finally {
       setBusy('');
     }
@@ -255,10 +281,26 @@ export default function AdminJobPage() {
                 </li>
               ))}
             </ul>
-            {(s === 'approved' || s === 'completed') && (
+            {(s === 'approved' || s === 'completed') && !files?.removedAt && (
               <Button size="sm" icon="refresh" onClick={regenerateFinal} loading={busy === 'regen'}>Regenerate final PDF</Button>
             )}
           </div>
+          {(s === 'approved' || s === 'completed') && files && (
+            <div className="card side-card">
+              <h3>Cloud storage</h3>
+              {files.removedAt && files.photos + files.pdfs === 0 ? (
+                <p className="muted small">Photos and PDFs were removed from the cloud on {formatDateTime(files.removedAt)}. The job details, checks, signatures and map are kept.</p>
+              ) : files.photos + files.pdfs === 0 ? (
+                <p className="muted small">No photos or PDFs stored for this job.</p>
+              ) : (
+                <>
+                  <p className="small">{files.photos} photo{files.photos === 1 ? '' : 's'} · {files.pdfs} PDF{files.pdfs === 1 ? '' : 's'} · <strong>{formatBytes(files.bytes)}</strong></p>
+                  <p className="muted small">Once the approved PDF is saved on the office computer you can remove these to save cloud space.</p>
+                  <Button size="sm" icon="trash" onClick={() => setModal('free')}>Free up space</Button>
+                </>
+              )}
+            </div>
+          )}
         </aside>
       </div>
 
@@ -291,6 +333,22 @@ export default function AdminJobPage() {
         )}
         <Field label="Notes (optional)" multiline rows={2} value={comments} onChange={setComments} />
         <p className="muted small">A priced copy of the two-page job sheet is generated and stored against this job.</p>
+      </Modal>
+
+      <Modal open={modal === 'free'} title="Free up space" onClose={() => { setModal(null); setSavedLocally(false); }}
+        footer={<>
+          <Button onClick={() => { setModal(null); setSavedLocally(false); }}>Cancel</Button>
+          <Button variant="danger" icon="trash" loading={busy === 'free'} disabled={!savedLocally} onClick={freeSpace}>Remove photos and PDFs</Button>
+        </>}>
+        <p>This permanently deletes this job's <strong>{files?.photos ?? 0} photo(s)</strong> and <strong>{files?.pdfs ?? 0} PDF(s)</strong> ({formatBytes(files?.bytes)}) from cloud storage.</p>
+        <p className="muted small">Kept: all job details, labour, materials, installation checks and readings, signatures, the site map, pricing and the full history. A new PDF can still be made without the photos.</p>
+        <div className="toolbar">
+          <Button icon="download" onClick={() => downloadPdf('pdf_approved')} loading={busy === 'pdf'}>Download approved PDF</Button>
+        </div>
+        <label className={`confirm ${savedLocally ? '' : 'confirm-pending'}`}>
+          <input type="checkbox" checked={savedLocally} onChange={e => setSavedLocally(e.target.checked)} />
+          <span>I've saved the approved PDF to the office computer.</span>
+        </label>
       </Modal>
 
       <Modal open={modal === 'complete'} title="Mark job completed" onClose={() => setModal(null)} size="sm"

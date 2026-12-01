@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
-import { getPricingSettings, savePricingSettings, saveAppSettings, importLegacyJobs } from '../../api/admin';
+import { getPricingSettings, savePricingSettings, saveAppSettings, importLegacyJobs, storageUsage } from '../../api/admin';
 import { getAppSettings } from '../../api/jobs';
 import { friendlyError } from '../../api/errors';
 import { Section, Field, Button, Spinner } from '../../components/ui';
 import { useToast } from '../../components/Toast';
-import { sanitizeDecimal } from '../../lib/format';
+import { sanitizeDecimal, formatBytes } from '../../lib/format';
+import { Link } from 'react-router-dom';
+
+// Supabase Free plan file storage allowance. Change if the plan changes.
+const STORAGE_ALLOWANCE = 1024 ** 3;
 
 const str = v => (v === null || v === undefined ? '' : String(v));
 
@@ -13,6 +17,7 @@ export default function SettingsPage() {
   const [rates, setRates] = useState(null);
   const [company, setCompany] = useState(null);
   const [busy, setBusy] = useState('');
+  const [usage, setUsage] = useState(null);
 
   useEffect(() => {
     getPricingSettings().then(r => setRates({
@@ -21,6 +26,7 @@ export default function SettingsPage() {
       gst_pct: str(Math.round(Number(r.gst_rate) * 10000) / 100),
     })).catch(e => toast.error(friendlyError(e)));
     getAppSettings().then(setCompany).catch(() => {});
+    storageUsage().then(setUsage).catch(() => {});
   }, [toast]);
 
   const n = v => (v === '' ? 0 : Number(v));
@@ -60,6 +66,26 @@ export default function SettingsPage() {
   return (
     <div className="page-narrow">
       <div className="page-head-main"><div><p className="eyebrow">Administration</p><h1>Settings</h1></div></div>
+
+      {usage && (() => {
+        const pct = Math.min(100, (usage.totalBytes / STORAGE_ALLOWANCE) * 100);
+        const tone = pct >= 85 ? 'danger' : pct >= 65 ? 'warn' : 'ok';
+        return (
+          <Section title="Cloud storage" subtitle="Photos, signatures, site maps and PDFs. The Supabase Free plan includes 1 GB.">
+            <div className={`usage usage-${tone}`}>
+              <div className="progress"><div className="progress-bar" style={{ width: `${Math.max(pct, 1)}%` }} /></div>
+              <p><strong>{formatBytes(usage.totalBytes)}</strong> of 1 GB used ({pct.toFixed(pct < 10 ? 1 : 0)}%) · {usage.fileCount} files</p>
+            </div>
+            {usage.freeableJobs > 0 ? (
+              <p className="small">
+                {formatBytes(usage.freeableBytes)} can be freed from {usage.freeableJobs} approved or completed job{usage.freeableJobs === 1 ? '' : 's'}.
+                Open a job from <Link to="/admin?status=completed">Completed</Link> or <Link to="/admin?status=approved">Approved</Link> and use <em>Free up space</em> once its PDF is saved on the office computer.
+              </p>
+            ) : <p className="muted small">Nothing to free up at the moment.</p>}
+            {tone !== 'ok' && <p className="small"><strong>Storage is getting full.</strong> Free up space on finished jobs, or move to the Supabase Pro plan (100 GB).</p>}
+          </Section>
+        );
+      })()}
 
       <Section title="Standard rates" subtitle="Used as the starting point when pricing a job. Only administrators can see these.">
         <div className="form-grid form-grid-3">

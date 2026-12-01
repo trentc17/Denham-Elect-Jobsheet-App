@@ -26,6 +26,8 @@ After submitting, the job is locked. If the office needs a change it appears und
 
 **Return to electrician** with a comment, or **Approve** – this creates the final priced PDF and stores it against the job. **Mark completed** once invoiced. *Regenerate final PDF* creates a new approved version after a pricing correction (older versions are kept).
 
+**Saving job sheets and freeing up space** – after approving, download the approved PDF (*Documents*) and save it in the office job-sheets folder. Then use **Free up space** on the job to remove its photos and PDFs from the cloud. Everything else about the job stays. *Settings → Cloud storage* shows how much of the 1 GB allowance is used.
+
 **Users** – invite electricians and administrators, change roles, deactivate leavers, send password resets.
 
 **Settings** – standard rates, company details (ABN, licence), Terms and Conditions of Trade, and importing jobs from the earlier version.

@@ -275,6 +275,29 @@ test('administrator approves, the priced PDF is stored, and the job is completed
   const pages = execFileSync('pdfinfo', [out]).toString().match(/Pages:\s+(\d+)/)[1];
   assert.equal(Number(pages), 3, 'job sheet, check sheet and photo page');
 
+  // Free up space once the approved PDF is saved locally
+  const listFolder = async f => (await service.storage.from('job-files').list(`${jobId}/${f}`)).data.length;
+  assert.ok(await listFolder('photos') > 0 && await listFolder('approved') > 0, 'files stored before freeing');
+  await a.getByRole('button', { name: 'Free up space' }).click();
+  const remove = a.getByRole('button', { name: 'Remove photos and PDFs' });
+  assert.equal(await remove.isDisabled(), true, 'must confirm the PDF is saved first');
+  const [dl] = await Promise.all([a.waitForEvent('popup').catch(() => null), a.getByRole('button', { name: 'Download approved PDF' }).click()]);
+  await dl?.close();
+  await a.getByLabel("I've saved the approved PDF to the office computer.").check();
+  await remove.click();
+  await a.getByText(/Space freed – \d+ files? removed from the cloud/).waitFor({ timeout: 20000 });
+  await a.getByText(/Photos and PDFs were removed from the cloud on/).waitFor();
+  await shot(a, '10-admin-freed');
+  for (const f of ['photos', 'submitted', 'approved']) assert.equal(await listFolder(f), 0, `${f} removed from storage`);
+  assert.ok(await listFolder('signatures') > 0 && await listFolder('map') > 0, 'signatures and map kept');
+  await a.getByRole('tab', { name: /Job sheet/ }).click();
+  await a.getByText('12 Knight Terrace, Denham WA 6537').first().waitFor();
+
+  // Storage meter in Settings
+  await a.goto(`${APP}/admin/settings`);
+  await a.getByText(/of 1 GB used/).waitFor();
+  await shot(a, '11-admin-settings-storage');
+
   // Dashboard filters
   await a.goto(`${APP}/admin?status=completed`);
   await a.getByPlaceholder(/Search job number/).fill('Knight Terrace');

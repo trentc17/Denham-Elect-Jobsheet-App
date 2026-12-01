@@ -10,15 +10,18 @@ You will need:
 
 ---
 
-## 1. Choose the right Supabase plan (dashboard)
+## 1. Supabase plan (dashboard)
 
-| | Free | Pro (recommended) |
-|---|---|---|
-| Automatic daily backups | ✗ none | ✓ 7 days (point-in-time recovery available as an add-on) |
-| Project pauses after a week of no use | ✓ yes | ✗ never |
-| Email sending | Very limited (a few per hour) | Same – set up custom SMTP (step 4) |
+The **Free plan is fine for a small team** (it was chosen for the current team of two electricians and one administrator). The app includes what's needed to run well on it:
 
-**For a business system holding customer records, use Pro.** On Free there are no backups and the app stops working if nobody uses it for a week. Supabase dashboard → *Organization → Billing*.
+| Free plan limit | How the app handles it |
+|---|---|
+| Project pauses after about a week with no activity | `.github/workflows/keep-alive.yml` pings the database every Monday and Thursday, so it never goes quiet for a week – e.g. over a Christmas shutdown. It works without any setup. If a ping ever fails, GitHub emails the repository owner: open the Supabase dashboard and click **Restore project** (no data is lost). GitHub switches off scheduled workflows in repositories with no commits for 60 days and emails you when it does – re-enable it under *Actions → Keep Supabase awake*. |
+| 1 GB of file storage (photos, signatures, maps, PDFs) | Roughly 2–4 MB per job. *Settings → Cloud storage* shows how much is used. Once a job's approved PDF is saved on the office computer, open the job and use **Free up space** to remove its photos and PDFs from the cloud (details, checks, signatures, map and history are kept). |
+| No backups you can restore yourself | Save each approved PDF on the office computer and back that folder up as usual. To protect everything else too (drafts, history, users), switch on the free nightly backup – [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md). |
+| Built-in email sends only a few messages an hour | Plenty for occasional invitations and password resets. Custom SMTP (step 4) is optional. |
+
+Move to **Pro** (about US$25/month: daily backups, 100 GB storage, never pauses) if the team grows, storage keeps filling up, or you want backups managed for you. Check current limits at [supabase.com/pricing](https://supabase.com/pricing).
 
 ## 2. Back up what is there now (dashboard)
 
@@ -52,7 +55,7 @@ Check: *Table Editor* now shows `profiles`, `jobs`, `job_labour`, `job_materials
 - **Site URL:** `https://jobs.denhamelectrical.com.au`
 - **Redirect URLs:** `https://jobs.denhamelectrical.com.au/**`
 
-*Authentication → Emails → SMTP Settings* – connect your own email service (e.g. Google Workspace, Microsoft 365, Resend or Postmark) so invitations and password-reset emails are delivered reliably and come from your domain. Optionally edit the *Invite user* and *Reset password* templates to mention Denham Electrical.
+*Authentication → Emails → SMTP Settings* (optional on a small team, recommended later) – connect your own email service (e.g. Google Workspace, Microsoft 365, Resend or Postmark) so invitations and password-reset emails are delivered reliably and come from your domain. Optionally edit the *Invite user* and *Reset password* templates to mention Denham Electrical.
 
 ## 5. Deploy the user-invite function (terminal)
 
@@ -115,7 +118,9 @@ On each iPhone: open the address in **Safari** → *Share* → **Add to Home Scr
 - [ ] Administrator sees the job under *New submissions*, prices it, returns it with a comment; electrician corrects and resubmits
 - [ ] Administrator approves – the priced PDF looks right, downloads on iPhone and desktop, and is listed under *Documents*
 - [ ] Password reset email arrives and works
-- [ ] Backups are configured ([BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md))
+- [ ] *Actions → Keep Supabase awake → Run workflow* succeeds (green tick)
+- [ ] A folder on the office computer is set up for approved PDFs, and it is backed up
+- [ ] Optional: nightly backup secrets added ([BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md))
 
 ## Updating the app later
 

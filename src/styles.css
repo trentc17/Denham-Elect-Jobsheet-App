@@ -526,6 +526,12 @@ a { color: var(--gold-dark); }
   .brand-text strong { font-size: .8rem; letter-spacing: .1em; }
 }
 
+.usage { margin-bottom: 12px; }
+.usage p { margin: 8px 0 0; font-size: .9rem; }
+.usage-ok .progress-bar { background: linear-gradient(90deg, var(--gold-strong), var(--gold)); }
+.usage-warn .progress-bar { background: var(--warn); }
+.usage-danger .progress-bar { background: var(--danger); }
+
 /* ------------------------------------------------------------ larger screens */
 @media (min-width: 640px) {
   .page { padding: 28px 24px 48px; }
