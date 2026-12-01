@@ -1,0 +1,364 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useAuth } from '../../auth/AuthProvider';
+import { useJobDraft } from '../job/useJobDraft';
+import JobForm, { StepNav } from '../job/JobForm';
+import JobSheetView from '../job/JobSheetView';
+import PricingPanel from './PricingPanel';
+import HistoryPanel from './HistoryPanel';
+import { Button, Modal, Notice, SaveIndicator, Spinner, StatusBadge, Field, EmptyState } from '../../components/ui';
+import Icon from '../../components/Icon';
+import { useToast } from '../../components/Toast';
+import { jobTitle, validateForSubmit } from '../../lib/jobModel';
+import { computeTotals } from '../../lib/pricing';
+import { formatDateTime, formatCents, formatBytes } from '../../lib/format';
+import { getAppSettings } from '../../api/jobs';
+import {
+  startReview, returnJob, approveJob, completeJob, addApprovedPdf,
+  getJobPricing, saveJobPricing, getPricingSettings,
+  jobFilesSummary, freeJobStorage, getFilesRemovedAt,
+} from '../../api/admin';
+import { friendlyError } from '../../api/errors';
+import { generateJobPdf, downloadBlob, pdfFileName } from '../pdf/generatePdf';
+import { fileUrl } from '../../lib/storage';
+
+const TABS = [
+  { key: 'sheet', label: 'Job sheet', icon: 'file' },
+  { key: 'edit', label: 'Correct', icon: 'pen' },
+  { key: 'pricing', label: 'Pricing', icon: 'dollar' },
+  { key: 'history', label: 'History', icon: 'history' },
+];
+
+const str = v => (v === null || v === undefined ? '' : String(v));
+
+export default function AdminJobPage() {
+  const { jobId } = useParams();
+  const { user } = useAuth();
+  const toast = useToast();
+  const draft = useJobDraft({ jobId, userId: user.id, editable: true });
+  const { job, update, saveNow, reload, loadState, loadError, saveState, saveError } = draft;
+
+  const [tab, setTab] = useState('sheet');
+  const [step, setStep] = useState(0);
+  const [settings, setSettings] = useState({});
+  const [pricing, setPricingState] = useState(null);
+  const [materialPrices, setMaterialPricesState] = useState({});
+  const [defaults, setDefaults] = useState(null);
+  const [pricingDirty, setPricingDirty] = useState(false);
+  const [savingPricing, setSavingPricing] = useState(false);
+  const [modal, setModal] = useState(null); // 'return' | 'approve' | 'complete'
+  const [comments, setComments] = useState('');
+  const [busy, setBusy] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const reviewStarted = useRef(false);
+  const [files, setFiles] = useState(null); // { photos, pdfs, bytes, removedAt }
+  const [savedLocally, setSavedLocally] = useState(false);
+
+  const setPricing = useCallback(fn => { setPricingState(fn); setPricingDirty(true); }, []);
+  const setMaterialPrices = useCallback(fn => { setMaterialPricesState(fn); setPricingDirty(true); }, []);
+
+  const loadPricing = useCallback(async () => {
+    const [{ pricing: p, materialPrices: mp }, def] = await Promise.all([getJobPricing(jobId), getPricingSettings()]);
+    setDefaults(def);
+    const base = p || {
+      tradesman_rate: def.tradesman_rate, senior_apprentice_rate: def.senior_apprentice_rate,
+      apprentice_rate: def.apprentice_rate, disposal_fee: null, gst_rate: def.gst_rate,
+    };
+    setPricingState({
+      tradesman_rate: str(base.tradesman_rate), senior_apprentice_rate: str(base.senior_apprentice_rate),
+      apprentice_rate: str(base.apprentice_rate), disposal_fee: str(base.disposal_fee),
+      gst_rate: str(base.gst_rate ?? 0.1), notes: p?.notes || '', saved: !!p,
+    });
+    const m = {};
+    for (const [id, row] of Object.entries(mp)) m[id] = { cost: str(row.cost), cost_ex_gst: str(row.cost_ex_gst) };
+    setMaterialPricesState(m);
+    setPricingDirty(false);
+  }, [jobId]);
+
+  useEffect(() => {
+    let live = true;
+    Promise.all([jobFilesSummary(jobId), getFilesRemovedAt(jobId)])
+      .then(([sum, removedAt]) => live && setFiles({ ...sum, removedAt }))
+      .catch(() => {});
+    return () => { live = false; };
+  }, [jobId, refreshKey]);
+  useEffect(() => { getAppSettings().then(setSettings).catch(() => {}); loadPricing().catch(e => toast.error(friendlyError(e))); }, [loadPricing, toast]);
+
+  // Opening a new submission moves it to "Awaiting review".
+  useEffect(() => {
+    if (job?.status === 'submitted' && !reviewStarted.current) {
+      reviewStarted.current = true;
+      startReview(job.id).then(() => reload()).then(() => setRefreshKey(k => k + 1)).catch(() => {});
+    }
+  }, [job?.status, job?.id, reload]);
+
+  const totals = useMemo(
+    () => (job && pricing ? computeTotals({ hours: job.hours, pricing, materials: job.materials, materialPrices }) : null),
+    [job, pricing, materialPrices],
+  );
+  const issues = useMemo(() => (job ? validateForSubmit(job) : []), [job]);
+
+  if (loadState === 'loading') return <Spinner label="Opening job…" />;
+  if (loadState !== 'ready') return <EmptyState icon="file" title="Job not found" action={<Link className="btn btn-secondary" to="/admin">Back to dashboard</Link>}>{loadError}</EmptyState>;
+
+  const s = job.status;
+  const pricingComplete = pricing?.saved && !pricingDirty;
+
+  async function savePricing(t) {
+    setSavingPricing(true);
+    try {
+      await saveJobPricing(job.id, pricing, materialPrices, t, job.materials.map(m => m.id));
+      setPricingState(p => ({ ...p, saved: true }));
+      setPricingDirty(false);
+      setRefreshKey(k => k + 1);
+      toast.success('Pricing saved.');
+    } catch (e) {
+      toast.error(friendlyError(e));
+    } finally {
+      setSavingPricing(false);
+    }
+  }
+
+  function applyDefaults() {
+    if (!defaults) return;
+    setPricing(p => ({
+      ...p,
+      tradesman_rate: str(defaults.tradesman_rate), senior_apprentice_rate: str(defaults.senior_apprentice_rate),
+      apprentice_rate: str(defaults.apprentice_rate), gst_rate: str(defaults.gst_rate),
+      disposal_fee: p.disposal_fee || (Number(defaults.disposal_fee) ? str(defaults.disposal_fee) : ''),
+    }));
+  }
+
+  async function run(label, fn, success) {
+    if (busy) return; // an action is already in progress
+    setBusy(label);
+    try {
+      await saveNow();
+      await fn();
+      await reload();
+      setRefreshKey(k => k + 1);
+      setModal(null);
+      setComments('');
+      toast.success(success);
+    } catch (e) {
+      toast.error(friendlyError(e));
+    } finally {
+      setBusy('');
+    }
+  }
+
+  const approvedPdf = async () => generateJobPdf({ job, settings, totals, variant: 'approved' });
+
+  async function downloadPdf(kind) {
+    const stored = job.pdfs.find(p => p.kind === kind);
+    if (stored) {
+      try { window.open(await fileUrl(stored.path), '_blank', 'noopener'); return; } catch { /* regenerate */ }
+    }
+    setBusy('pdf');
+    try {
+      const blob = await generateJobPdf({ job, settings, totals, variant: kind === 'pdf_approved' ? 'approved' : 'submitted' });
+      downloadBlob(blob, pdfFileName(job, kind === 'pdf_approved' ? 'approved' : 'submitted'));
+    } catch (e) {
+      toast.error(friendlyError(e));
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function freeSpace() {
+    setBusy('free');
+    try {
+      const res = await freeJobStorage(job.id);
+      await reload();
+      setRefreshKey(k => k + 1);
+      setModal(null);
+      setSavedLocally(false);
+      toast.success(`Space freed – ${res.removed} file${res.removed === 1 ? '' : 's'} removed from the cloud.`);
+    } catch (e) {
+      toast.error(`${friendlyError(e)} Nothing was lost – try again.`);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function regenerateFinal() {
+    setBusy('regen');
+    try {
+      if (pricingDirty) throw new Error('Save the pricing changes first.');
+      await saveNow();
+      const blob = await approvedPdf();
+      await addApprovedPdf(job.id, blob);
+      await reload();
+      setRefreshKey(k => k + 1);
+      downloadBlob(blob, pdfFileName(job, 'approved'));
+      toast.success('Final PDF regenerated and stored against the job.');
+    } catch (e) {
+      toast.error(friendlyError(e));
+    } finally {
+      setBusy('');
+    }
+  }
+
+  return (
+    <div className="page-wide">
+      <div className="page-head">
+        <Link to="/admin" className="back-link"><Icon name="chevronLeft" size={16} /> Dashboard</Link>
+        <div className="page-head-main">
+          <div>
+            <h1>{jobTitle(job)}</h1>
+            <div className="page-meta">
+              <span className="job-no">{job.jobNumber}</span>
+              <StatusBadge status={s} />
+              <span className="muted small">by {job.creatorName}{job.submittedAt ? ` · submitted ${formatDateTime(job.submittedAt)}` : ''}</span>
+              {tab === 'edit' && <SaveIndicator state={saveState} error={saveError} />}
+            </div>
+          </div>
+          <div className="toolbar">
+            {(s === 'submitted' || s === 'in_review' || s === 'approved') && (
+              <Button icon="undo" onClick={() => setModal('return')}>Return to electrician</Button>
+            )}
+            {(s === 'submitted' || s === 'in_review') && (
+              <Button variant="primary" icon="check" onClick={() => setModal('approve')}>Approve</Button>
+            )}
+            {s === 'approved' && <Button variant="primary" icon="check" onClick={() => setModal('complete')}>Mark completed</Button>}
+          </div>
+        </div>
+      </div>
+
+      {s === 'returned' && <Notice tone="warn" icon="alert" title="Returned to the electrician"><p className="prewrap">{job.returnComments}</p></Notice>}
+      {s === 'draft' && <Notice tone="info" icon="clock">The electrician is still working on this job sheet. It hasn't been submitted.</Notice>}
+
+      <div className="admin-grid">
+        <div className="admin-main">
+          <div className="tabs" role="tablist">
+            {TABS.map(t => (
+              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
+                className={`tab ${tab === t.key ? 'is-active' : ''}`} onClick={() => setTab(t.key)}>
+                <Icon name={t.icon} size={16} /> {t.label}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'sheet' && <JobSheetView job={job} totals={pricing?.saved ? totals : null} />}
+
+          {tab === 'edit' && (
+            <>
+              <Notice tone="info" icon="history">Corrections save automatically and are recorded in the change log. The electrician's original submission is kept unchanged.</Notice>
+              <StepNav step={step} setStep={setStep} done={[]} />
+              <JobForm step={step} job={job} update={update} editable errors={{}} issues={issues}
+                onGoto={st => setStep(st)} settings={settings} onPreview={() => downloadPdf('pdf_submitted')} mode="admin" />
+            </>
+          )}
+
+          {tab === 'pricing' && pricing && (
+            <PricingPanel
+              job={job} pricing={pricing} setPricing={setPricing} materialPrices={materialPrices}
+              setMaterialPrices={setMaterialPrices} onSave={savePricing} saving={savingPricing}
+              dirty={pricingDirty || !pricing.saved} onApplyDefaults={applyDefaults} readOnly={s === 'completed'}
+            />
+          )}
+
+          {tab === 'history' && <HistoryPanel jobId={job.id} refreshKey={refreshKey} />}
+        </div>
+
+        <aside className="admin-side">
+          <div className="card side-card">
+            <h3>Total</h3>
+            <p className="side-total">{totals && pricing?.saved ? formatCents(totals.totalIncGstCents) : '—'}</p>
+            <p className="muted small">{pricing?.saved ? (pricingDirty ? 'Unsaved changes' : 'inc GST') : 'Not priced yet'}</p>
+            <Button size="sm" icon="dollar" onClick={() => setTab('pricing')}>Open pricing</Button>
+          </div>
+          <div className="card side-card">
+            <h3>Documents</h3>
+            <ul className="doc-list">
+              <li>
+                <span>Submitted job sheet</span>
+                <Button size="sm" icon="download" onClick={() => downloadPdf('pdf_submitted')} loading={busy === 'pdf'} disabled={!job.submittedAt && s === 'draft'}>PDF</Button>
+              </li>
+              {job.pdfs.filter(p => p.kind === 'pdf_approved').map(p => (
+                <li key={p.id}>
+                  <span>Approved v{p.version} <span className="muted small">{formatDateTime(p.createdAt)}</span></span>
+                  <Button size="sm" icon="download" onClick={async () => window.open(await fileUrl(p.path), '_blank', 'noopener')}>PDF</Button>
+                </li>
+              ))}
+            </ul>
+            {(s === 'approved' || s === 'completed') && !files?.removedAt && (
+              <Button size="sm" icon="refresh" onClick={regenerateFinal} loading={busy === 'regen'}>Regenerate final PDF</Button>
+            )}
+          </div>
+          {(s === 'approved' || s === 'completed') && files && (
+            <div className="card side-card">
+              <h3>Cloud storage</h3>
+              {files.removedAt && files.photos + files.pdfs === 0 ? (
+                <p className="muted small">Photos and PDFs were removed from the cloud on {formatDateTime(files.removedAt)}. The job details, checks, signatures and map are kept.</p>
+              ) : files.photos + files.pdfs === 0 ? (
+                <p className="muted small">No photos or PDFs stored for this job.</p>
+              ) : (
+                <>
+                  <p className="small">{files.photos} photo{files.photos === 1 ? '' : 's'} · {files.pdfs} PDF{files.pdfs === 1 ? '' : 's'} · <strong>{formatBytes(files.bytes)}</strong></p>
+                  <p className="muted small">Once the approved PDF is saved on the office computer you can remove these to save cloud space.</p>
+                  <Button size="sm" icon="trash" onClick={() => setModal('free')}>Free up space</Button>
+                </>
+              )}
+            </div>
+          )}
+        </aside>
+      </div>
+
+      <Modal open={modal === 'return'} title="Return to electrician" onClose={() => setModal(null)}
+        footer={<>
+          <Button onClick={() => setModal(null)}>Cancel</Button>
+          <Button variant="primary" icon="undo" loading={busy === 'return'} disabled={!comments.trim()}
+            onClick={() => run('return', () => returnJob(job.id, comments.trim()), 'Job returned to the electrician.')}>Return job</Button>
+        </>}>
+        <p>The job becomes editable for {job.creatorName || 'the electrician'} again. Explain what needs correcting:</p>
+        <Field label="Comments for the electrician" multiline rows={4} value={comments} onChange={setComments} autoFocus />
+      </Modal>
+
+      <Modal open={modal === 'approve'} title="Approve job" onClose={() => setModal(null)}
+        footer={<>
+          <Button onClick={() => setModal(null)}>Cancel</Button>
+          <Button variant="primary" icon="check" loading={busy === 'approve'} disabled={!pricingComplete}
+            onClick={() => run('approve', async () => approveJob(job.id, comments.trim(), await approvedPdf()), 'Job approved. The final PDF has been stored.')}>Approve and create final PDF</Button>
+        </>}>
+        {!pricingComplete ? (
+          <Notice tone="warn" icon="alert" title="Pricing needed">Save the pricing for this job before approving it.
+            <div><Button size="sm" onClick={() => { setModal(null); setTab('pricing'); }}>Go to pricing</Button></div>
+          </Notice>
+        ) : (
+          <dl className="totals compact">
+            <div><dt>Total exc GST</dt><dd>{formatCents(totals.totalExGstCents)}</dd></div>
+            <div><dt>GST</dt><dd>{formatCents(totals.gstCents)}</dd></div>
+            <div className="grand"><dt>Total inc GST</dt><dd>{formatCents(totals.totalIncGstCents)}</dd></div>
+          </dl>
+        )}
+        <Field label="Notes (optional)" multiline rows={2} value={comments} onChange={setComments} />
+        <p className="muted small">A priced copy of the two-page job sheet is generated and stored against this job.</p>
+      </Modal>
+
+      <Modal open={modal === 'free'} title="Free up space" onClose={() => { setModal(null); setSavedLocally(false); }}
+        footer={<>
+          <Button onClick={() => { setModal(null); setSavedLocally(false); }}>Cancel</Button>
+          <Button variant="danger" icon="trash" loading={busy === 'free'} disabled={!savedLocally} onClick={freeSpace}>Remove photos and PDFs</Button>
+        </>}>
+        <p>This permanently deletes this job's <strong>{files?.photos ?? 0} photo(s)</strong> and <strong>{files?.pdfs ?? 0} PDF(s)</strong> ({formatBytes(files?.bytes)}) from cloud storage.</p>
+        <p className="muted small">Kept: all job details, labour, materials, installation checks and readings, signatures, the site map, pricing and the full history. A new PDF can still be made without the photos.</p>
+        <div className="toolbar">
+          <Button icon="download" onClick={() => downloadPdf('pdf_approved')} loading={busy === 'pdf'}>Download approved PDF</Button>
+        </div>
+        <label className={`confirm ${savedLocally ? '' : 'confirm-pending'}`}>
+          <input type="checkbox" checked={savedLocally} onChange={e => setSavedLocally(e.target.checked)} />
+          <span>I've saved the approved PDF to the office computer.</span>
+        </label>
+      </Modal>
+
+      <Modal open={modal === 'complete'} title="Mark job completed" onClose={() => setModal(null)} size="sm"
+        footer={<>
+          <Button onClick={() => setModal(null)}>Cancel</Button>
+          <Button variant="primary" loading={busy === 'complete'} onClick={() => run('complete', () => completeJob(job.id), 'Job marked completed.')}>Mark completed</Button>
+        </>}>
+        <p>Use this once the job has been invoiced or otherwise closed off. The job stays in the history and can still be viewed and downloaded.</p>
+      </Modal>
+    </div>
+  );
+}

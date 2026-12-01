@@ -1,0 +1,43 @@
+name: Nightly backup
+
+# Optional off-site backup in addition to Supabase's own backups.
+# Requires repository secrets SUPABASE_DB_URL, SUPABASE_URL and
+# SUPABASE_SERVICE_ROLE_KEY. Does nothing until they are set.
+# Backups contain customer personal information: keep this repository private.
+
+on:
+  schedule:
+    - cron: '17 16 * * *' # 00:17 AWST
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check configuration
+        id: cfg
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB" ]; then echo "Backup secrets not configured – skipping."; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v6
+        if: steps.cfg.outputs.skip != 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.cfg.outputs.skip != 'true'
+        run: npm ci
+      - name: Back up database and files
+        if: steps.cfg.outputs.skip != 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: ./scripts/backup.sh backups
+      - uses: actions/upload-artifact@v6
+        if: steps.cfg.outputs.skip != 'true'
+        with:
+          name: denham-backup-${{ github.run_id }}
+          path: backups
+          retention-days: 30
