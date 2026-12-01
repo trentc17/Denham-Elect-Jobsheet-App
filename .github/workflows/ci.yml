@@ -31,9 +31,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # Ubuntu's package mirrors occasionally time out; retry rather than fail the run.
+      - name: Install test browser
+        run: |
+          for i in 1 2 3; do npx playwright install --with-deps chromium && exit 0; echo "Retrying ($i)…"; sleep 20; done
+          exit 1
       - name: Install PDF tools (used to check the generated PDFs)
-        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+        run: |
+          for i in 1 2 3; do sudo apt-get update && sudo apt-get install -y poppler-utils && exit 0; echo "Retrying ($i)…"; sleep 20; done
+          exit 1
       - name: Start local Supabase (applies migrations)
         run: npm run db:start
       - run: node scripts/seed-local.mjs
