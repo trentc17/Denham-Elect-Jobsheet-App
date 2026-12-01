@@ -130,6 +130,7 @@ export default function AdminJobPage() {
   }
 
   async function run(label, fn, success) {
+    if (busy) return; // an action is already in progress
     setBusy(label);
     try {
       await saveNow();

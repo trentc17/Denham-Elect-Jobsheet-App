@@ -2,13 +2,16 @@ import { useEffect, useId, useRef } from 'react';
 import Icon from './Icon';
 import { STATUS_LABELS } from '../lib/jobModel';
 
-export function Button({ variant = 'secondary', size, icon, iconRight, loading, children, className = '', ...props }) {
+export function Button({ variant = 'secondary', size, icon, iconRight, loading, disabled, children, className = '', ...props }) {
+  // `disabled` is taken out of props and applied last so a caller's
+  // disabled={false} can never re-enable a button while it is loading.
   return (
     <button
       type="button"
       className={`btn btn-${variant} ${size ? `btn-${size}` : ''} ${className}`}
-      disabled={loading || props.disabled}
       {...props}
+      disabled={Boolean(loading || disabled)}
+      aria-busy={loading ? true : undefined}
     >
       {loading ? <span className="spinner spinner-sm" aria-hidden /> : icon && <Icon name={icon} />}
       {children && <span>{children}</span>}

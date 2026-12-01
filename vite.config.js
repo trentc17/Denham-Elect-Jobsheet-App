@@ -34,4 +34,7 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 1400 },
   preview: { headers: previewHeaders() },
   test: { include: ['src/**/*.test.{js,jsx}'], environment: 'node' },
+  // Automatic JSX runtime for unit tests (Vitest bundles its own Vite).
+  oxc: { jsx: { runtime: 'automatic' } },
+  esbuild: { jsx: 'automatic' },
 })
