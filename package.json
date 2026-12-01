@@ -1,20 +1,27 @@
 {
-  "name": "denham-electrical-development",
+  "name": "denham-electrical-job-sheets",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:db": "node --test supabase/tests/*.test.mjs",
+    "test:e2e": "node --test --test-timeout=180000 e2e/*.test.mjs",
+    "db:start": "supabase start -x studio,vector,imgproxy,logflare,supavisor,postgres-meta",
+    "db:reset": "supabase db reset"
   },
   "dependencies": {
+    "@react-pdf/renderer": "^4.9.2",
     "@supabase/auth-ui-react": "^0.4.7",
     "@supabase/auth-ui-shared": "^0.1.8",
     "@supabase/supabase-js": "^2.119.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

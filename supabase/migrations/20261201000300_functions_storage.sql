@@ -67,9 +67,9 @@ as $$
       'email', j.email
     ),
     'hours', jsonb_build_object(
-      'tradesman', coalesce(j.tradesman_hours::text, ''),
-      'seniorApprentice', coalesce(j.senior_apprentice_hours::text, ''),
-      'apprentice', coalesce(j.apprentice_hours::text, '')
+      'tradesman', coalesce(trim_scale(j.tradesman_hours)::text, ''),
+      'seniorApprentice', coalesce(trim_scale(j.senior_apprentice_hours)::text, ''),
+      'apprentice', coalesce(trim_scale(j.apprentice_hours)::text, '')
     ),
     'labour', coalesce((
       select jsonb_agg(jsonb_build_object(

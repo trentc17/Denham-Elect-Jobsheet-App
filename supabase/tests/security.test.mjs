@@ -113,7 +113,7 @@ test('electrician creates and reads their own job; job number assigned', async (
   assert.equal(job.labour.length, 2);
   assert.equal(job.materials.length, 2);
   assert.equal(job.checks.results['int-2'], 'N/A');
-  assert.equal(job.hours.tradesman, '4.50');
+  assert.equal(job.hours.tradesman, '4.5');
   assert.equal(job.signatures.client.namePosition, 'J Smith - Owner');
 });
 

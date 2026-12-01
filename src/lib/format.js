@@ -1,0 +1,59 @@
+const aud = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
+
+/** Parse user-entered money/number text ("$1,234.50") into a number, or null. */
+export function parseNumber(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  const cleaned = String(value).replace(/[$,\s]/g, '');
+  if (cleaned === '' || cleaned === '.' || cleaned === '-') return null;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Whole cents from a number or text, rounding half away from zero. */
+export function toCents(value) {
+  const n = parseNumber(value);
+  if (n === null) return null;
+  return Math.sign(n) * Math.round(Math.abs(n) * 100 + 1e-9);
+}
+
+export function formatAUD(value, { blankIfEmpty = true } = {}) {
+  const n = parseNumber(value);
+  if (n === null) return blankIfEmpty ? '' : aud.format(0);
+  return aud.format(n);
+}
+
+export function formatCents(cents) {
+  if (cents === null || cents === undefined) return '';
+  return aud.format(cents / 100);
+}
+
+/** ISO yyyy-mm-dd → dd/mm/yyyy (Australian). */
+export function formatDate(value) {
+  if (!value) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('en-AU');
+}
+
+export function formatDateTime(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('en-AU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+export function todayISO() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Keep only characters valid in a decimal number while typing. */
+export function sanitizeDecimal(value) {
+  let v = String(value ?? '').replace(/[^0-9.]/g, '');
+  const i = v.indexOf('.');
+  if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '');
+  return v;
+}

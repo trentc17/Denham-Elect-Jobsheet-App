@@ -1,0 +1,156 @@
+import { supabase } from '../lib/supabase';
+import { uploadFile } from '../lib/storage';
+
+function unwrap({ data, error }) {
+  if (error) throw error;
+  return data;
+}
+
+const clean = s => s.replace(/[,()"'%*\\]/g, ' ').trim();
+
+export async function listJobs({ status, search, electrician, from, to } = {}) {
+  let q = supabase
+    .from('jobs')
+    .select('id, job_number, status, client_order, address, job_date, created_at, updated_at, submitted_at, approved_at, created_by, creator:profiles!jobs_created_by_fkey(full_name, email)')
+    .order('updated_at', { ascending: false })
+    .limit(500);
+  if (status && status !== 'all') q = q.eq('status', status);
+  if (status === 'all' || !status) q = q.neq('status', 'draft');
+  if (electrician) q = q.eq('created_by', electrician);
+  if (from) q = q.gte('job_date', from);
+  if (to) q = q.lte('job_date', to);
+  const s = search ? clean(search) : '';
+  if (s) q = q.or(`job_number.ilike.%${s}%,client_order.ilike.%${s}%,address.ilike.%${s}%,tradesperson.ilike.%${s}%`);
+  return unwrap(await q);
+}
+
+export async function statusCounts() {
+  const rows = unwrap(await supabase.from('jobs').select('status'));
+  return rows.reduce((acc, r) => ({ ...acc, [r.status]: (acc[r.status] || 0) + 1 }), {});
+}
+
+export async function listProfiles() {
+  return unwrap(await supabase.from('profiles').select('*').order('full_name'));
+}
+
+export async function updateProfile(id, patch) {
+  return unwrap(await supabase.from('profiles').update(patch).eq('id', id).select().single());
+}
+
+export async function inviteUser({ email, fullName, role }) {
+  const { data, error } = await supabase.functions.invoke('admin-users', {
+    body: { action: 'invite', email, full_name: fullName, role, redirect_to: window.location.origin },
+  });
+  if (error) {
+    let detail = '';
+    try { detail = (await error.context?.json())?.error; } catch { /* ignore */ }
+    throw new Error(detail || 'The user-management function is not available. See docs/DEPLOYMENT.md (step: deploy the admin-users function).');
+  }
+  return data;
+}
+
+export async function sendPasswordReset(email) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+  if (error) throw error;
+}
+
+export async function getPricingSettings() {
+  return unwrap(await supabase.from('pricing_settings').select('*').single());
+}
+
+export async function savePricingSettings(patch) {
+  return unwrap(await supabase.from('pricing_settings').update(patch).eq('id', true).select().single());
+}
+
+export async function saveAppSettings(patch) {
+  return unwrap(await supabase.from('app_settings').update(patch).eq('id', true).select().single());
+}
+
+export async function getJobPricing(jobId) {
+  const [pricing, prices] = await Promise.all([
+    supabase.from('job_pricing').select('*').eq('job_id', jobId).maybeSingle(),
+    supabase.from('job_material_prices').select('*').eq('job_id', jobId),
+  ]);
+  if (pricing.error) throw pricing.error;
+  if (prices.error) throw prices.error;
+  const byId = {};
+  for (const p of prices.data) byId[p.material_id] = p;
+  return { pricing: pricing.data, materialPrices: byId };
+}
+
+const num = v => {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(String(v).replace(/[$,\s]/g, ''));
+  return Number.isFinite(n) ? n : null;
+};
+
+export async function saveJobPricing(jobId, pricing, materialPrices, totals, materialIds) {
+  const row = {
+    job_id: jobId,
+    tradesman_rate: num(pricing.tradesman_rate),
+    senior_apprentice_rate: num(pricing.senior_apprentice_rate),
+    apprentice_rate: num(pricing.apprentice_rate),
+    disposal_fee: num(pricing.disposal_fee),
+    gst_rate: num(pricing.gst_rate) ?? 0.1,
+    total_ex_gst: totals.totalExGstCents / 100,
+    gst: totals.gstCents / 100,
+    total_inc_gst: totals.totalIncGstCents / 100,
+    notes: pricing.notes || '',
+  };
+  unwrap(await supabase.from('job_pricing').upsert(row));
+  const rows = materialIds.map(id => ({
+    material_id: id,
+    job_id: jobId,
+    cost: num(materialPrices[id]?.cost),
+    cost_ex_gst: num(materialPrices[id]?.cost_ex_gst),
+  }));
+  if (rows.length) unwrap(await supabase.from('job_material_prices').upsert(rows));
+}
+
+export const startReview = id => supabase.rpc('start_review', { p_job_id: id }).then(unwrap);
+export const returnJob = (id, comments) => supabase.rpc('return_job', { p_job_id: id, p_comments: comments }).then(unwrap);
+export const completeJob = id => supabase.rpc('complete_job', { p_job_id: id }).then(unwrap);
+
+async function uploadApprovedPdf(jobId, blob) {
+  const path = `${jobId}/approved/approved-${Date.now()}.pdf`;
+  await uploadFile(path, blob, 'application/pdf');
+  return path;
+}
+
+export async function approveJob(id, comments, pdfBlob) {
+  const path = pdfBlob ? await uploadApprovedPdf(id, pdfBlob) : null;
+  return unwrap(await supabase.rpc('approve_job', { p_job_id: id, p_comments: comments || '', p_pdf_path: path }));
+}
+
+export async function addApprovedPdf(id, pdfBlob) {
+  const path = await uploadApprovedPdf(id, pdfBlob);
+  return unwrap(await supabase.rpc('add_approved_pdf', { p_job_id: id, p_pdf_path: path }));
+}
+
+export async function getSubmissions(jobId) {
+  return unwrap(await supabase
+    .from('job_submissions')
+    .select('id, version, submitted_at, snapshot')
+    .eq('job_id', jobId)
+    .order('version', { ascending: false }));
+}
+
+export async function getAudit(jobId) {
+  const rows = unwrap(await supabase
+    .from('audit_log')
+    .select('*')
+    .eq('job_id', jobId)
+    .order('changed_at', { ascending: false })
+    .limit(300));
+  const ids = [...new Set(rows.map(r => r.changed_by).filter(Boolean))];
+  const names = {};
+  if (ids.length) {
+    const people = unwrap(await supabase.from('profiles').select('id, full_name, email').in('id', ids));
+    for (const p of people) names[p.id] = p.full_name || p.email;
+  }
+  return rows.map(r => ({ ...r, actorName: names[r.changed_by] || 'System' }));
+}
+
+export async function importLegacyJobs() {
+  return unwrap(await supabase.rpc('import_legacy_jobs'));
+}

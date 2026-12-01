@@ -1,0 +1,119 @@
+import { useEffect, useState } from 'react';
+import { listProfiles, updateProfile, inviteUser, sendPasswordReset } from '../../api/admin';
+import { friendlyError } from '../../api/errors';
+import { useAuth } from '../../auth/AuthProvider';
+import { Section, Button, Field, Spinner, Modal, Notice } from '../../components/ui';
+import Icon from '../../components/Icon';
+import { useToast } from '../../components/Toast';
+import { formatDate } from '../../lib/format';
+
+export default function UsersPage() {
+  const { user } = useAuth();
+  const toast = useToast();
+  const [people, setPeople] = useState(null);
+  const [inviting, setInviting] = useState(false);
+  const [form, setForm] = useState({ email: '', fullName: '', role: 'electrician' });
+  const [busy, setBusy] = useState('');
+  const [inviteError, setInviteError] = useState('');
+
+  const load = () => listProfiles().then(setPeople).catch(e => toast.error(friendlyError(e)));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, []);
+
+  async function change(p, patch, message) {
+    setBusy(p.id);
+    try {
+      const updated = await updateProfile(p.id, patch);
+      setPeople(list => list.map(x => (x.id === p.id ? updated : x)));
+      toast.success(message);
+    } catch (e) {
+      toast.error(friendlyError(e));
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function invite() {
+    setBusy('invite');
+    setInviteError('');
+    try {
+      await inviteUser({ email: form.email.trim(), fullName: form.fullName.trim(), role: form.role });
+      toast.success(`Invitation sent to ${form.email}.`);
+      setInviting(false);
+      setForm({ email: '', fullName: '', role: 'electrician' });
+      load();
+    } catch (e) {
+      setInviteError(friendlyError(e));
+    } finally {
+      setBusy('');
+    }
+  }
+
+  return (
+    <div className="page-narrow">
+      <div className="page-head-main">
+        <div>
+          <p className="eyebrow">Administration</p>
+          <h1>Users</h1>
+        </div>
+        <Button variant="primary" icon="plus" onClick={() => setInviting(true)}>Invite user</Button>
+      </div>
+
+      <Section>
+        {!people ? <Spinner /> : (
+          <ul className="user-list">
+            {people.map(p => (
+              <li key={p.id} className={p.active ? '' : 'is-inactive'}>
+                <div className="user-main">
+                  <span className="avatar small">{(p.full_name || p.email).slice(0, 1).toUpperCase()}</span>
+                  <div>
+                    <strong>{p.full_name || '(no name)'} {p.id === user.id && <span className="muted small">· you</span>}</strong>
+                    <span className="muted small">{p.email} · joined {formatDate(p.created_at)}</span>
+                  </div>
+                </div>
+                <div className="user-actions">
+                  <select
+                    value={p.role}
+                    aria-label={`Role for ${p.email}`}
+                    disabled={busy === p.id}
+                    onChange={e => change(p, { role: e.target.value }, `Role updated for ${p.full_name || p.email}.`)}
+                  >
+                    <option value="electrician">Electrician</option>
+                    <option value="admin">Administrator</option>
+                  </select>
+                  <Button size="sm" variant={p.active ? 'ghost' : 'secondary'} disabled={busy === p.id || p.id === user.id}
+                    onClick={() => change(p, { active: !p.active }, p.active ? 'Account deactivated.' : 'Account reactivated.')}>
+                    {p.active ? 'Deactivate' : 'Reactivate'}
+                  </Button>
+                  <Button size="sm" variant="ghost" icon="mail" title="Send password reset email"
+                    onClick={() => sendPasswordReset(p.email).then(() => toast.success(`Password reset email sent to ${p.email}.`), e => toast.error(friendlyError(e)))}>
+                    Reset password
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+      <p className="muted small">Deactivated users can't sign in to see or change any job. Their past jobs stay in the history.</p>
+
+      <Modal open={inviting} title="Invite a user" onClose={() => setInviting(false)}
+        footer={<>
+          <Button onClick={() => setInviting(false)}>Cancel</Button>
+          <Button variant="primary" icon="mail" loading={busy === 'invite'} disabled={!/^\S+@\S+\.\S+$/.test(form.email)} onClick={invite}>Send invitation</Button>
+        </>}>
+        {inviteError && <Notice tone="danger" icon="alert">{inviteError}</Notice>}
+        <Field label="Full name" value={form.fullName} onChange={v => setForm(f => ({ ...f, fullName: v }))} autoComplete="off" />
+        <Field label="Email" type="email" value={form.email} onChange={v => setForm(f => ({ ...f, email: v }))} autoComplete="off" required />
+        <div className="field">
+          <label htmlFor="invite-role">Role</label>
+          <select id="invite-role" value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))}>
+            <option value="electrician">Electrician – fills in job sheets</option>
+            <option value="admin">Administrator – reviews, prices and approves</option>
+          </select>
+        </div>
+        <p className="muted small"><Icon name="mail" size={14} /> They'll get an email with a link to set their password.</p>
+      </Modal>
+    </div>
+  );
+}
