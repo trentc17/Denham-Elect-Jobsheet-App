@@ -16,6 +16,7 @@ export default function UsersPage() {
   const [form, setForm] = useState({ email: '', fullName: '', role: 'electrician' });
   const [busy, setBusy] = useState('');
   const [inviteError, setInviteError] = useState('');
+  const [editing, setEditing] = useState(null); // { id, email, name }
 
   const load = () => listProfiles().then(setPeople).catch(e => toast.error(friendlyError(e)));
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -27,11 +28,18 @@ export default function UsersPage() {
       const updated = await updateProfile(p.id, patch);
       setPeople(list => list.map(x => (x.id === p.id ? updated : x)));
       toast.success(message);
+      return true;
     } catch (e) {
       toast.error(friendlyError(e));
+      return false;
     } finally {
       setBusy('');
     }
+  }
+
+  async function saveName() {
+    const name = editing.name.trim().replace(/\s+/g, ' ').slice(0, 120);
+    if (await change(editing, { full_name: name }, `Name updated to ${name || editing.email}.`)) setEditing(null);
   }
 
   async function invite() {
@@ -68,7 +76,14 @@ export default function UsersPage() {
                 <div className="user-main">
                   <span className="avatar small">{(p.full_name || p.email).slice(0, 1).toUpperCase()}</span>
                   <div>
-                    <strong>{p.full_name || '(no name)'} {p.id === user.id && <span className="muted small">· you</span>}</strong>
+                    <strong>
+                      {p.full_name || <span className="muted">(no name)</span>} {p.id === user.id && <span className="muted small">· you</span>}
+                      <button type="button" className="link-btn small" style={{ marginLeft: 8 }}
+                        aria-label={`Edit name for ${p.email}`}
+                        onClick={() => setEditing({ id: p.id, email: p.email, name: p.full_name || '' })}>
+                        Edit name
+                      </button>
+                    </strong>
                     <span className="muted small">{p.email} · joined {formatDate(p.created_at)}</span>
                   </div>
                 </div>
@@ -107,6 +122,18 @@ export default function UsersPage() {
         )}
       </Section>
       <p className="muted small">The <strong>job role</strong> (Tradesman, Senior Apprentice, Junior Apprentice) decides which labour line a person's hours are added to when they're picked on a job sheet. Deactivated users can't sign in to see or change any job. Their past jobs stay in the history.</p>
+
+      <Modal open={!!editing} title="Edit name" onClose={() => setEditing(null)}
+        footer={<>
+          <Button onClick={() => setEditing(null)}>Cancel</Button>
+          <Button variant="primary" icon="check" loading={busy === editing?.id} disabled={!editing?.name.trim()} onClick={saveName}>Save name</Button>
+        </>}>
+        {editing && <>
+          <p className="muted small">{editing.email}</p>
+          <Field label="Full name" value={editing.name} onChange={v => setEditing(e => ({ ...e, name: v }))} autoComplete="off" placeholder="e.g. Sam Sparks" />
+          <p className="muted small">Shown in the labour name list. On job sheets it appears as first name and last initial (e.g. Sam S.). Jobs already filled in keep the name they were saved with.</p>
+        </>}
+      </Modal>
 
       <Modal open={inviting} title="Invite a user" onClose={() => setInviting(false)}
         footer={<>
