@@ -200,3 +200,24 @@ export async function freeJobStorage(jobId) {
   }
   return unwrap(await supabase.rpc('free_job_storage', { p_job_id: jobId }));
 }
+
+/**
+ * Permanently delete a job (any status): every stored file (photos, map,
+ * signatures, submitted and approved PDFs), then the job and all its sections,
+ * history and pricing. A copy of the job row is kept in the change log.
+ */
+export async function deleteJob(jobId) {
+  const bucket = supabase.storage.from(STORAGE_BUCKET);
+  const paths = [];
+  for (const folder of ['photos', 'map', 'signatures', 'submitted', 'approved']) {
+    const { data, error } = await bucket.list(`${jobId}/${folder}`, { limit: 1000 });
+    if (error) throw error;
+    for (const f of data) paths.push(`${jobId}/${folder}/${f.name}`);
+  }
+  for (let i = 0; i < paths.length; i += 100) {
+    const { error } = await bucket.remove(paths.slice(i, i + 100));
+    if (error) throw error;
+  }
+  const rows = unwrap(await supabase.from('jobs').delete().eq('id', jobId).select('id'));
+  if (!rows.length) throw new Error('The job could not be deleted.');
+}

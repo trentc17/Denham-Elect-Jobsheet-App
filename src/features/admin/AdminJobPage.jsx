@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { useJobDraft } from '../job/useJobDraft';
 import JobForm, { StepNav } from '../job/JobForm';
@@ -16,7 +16,7 @@ import { getAppSettings } from '../../api/jobs';
 import {
   startReview, returnJob, approveJob, completeJob, addApprovedPdf,
   getJobPricing, saveJobPricing, getPricingSettings,
-  jobFilesSummary, freeJobStorage, getFilesRemovedAt,
+  jobFilesSummary, freeJobStorage, getFilesRemovedAt, deleteJob,
 } from '../../api/admin';
 import { friendlyError } from '../../api/errors';
 import { generateJobPdf, downloadBlob, pdfFileName } from '../pdf/generatePdf';
@@ -53,6 +53,8 @@ export default function AdminJobPage() {
   const reviewStarted = useRef(false);
   const [files, setFiles] = useState(null); // { photos, pdfs, bytes, removedAt }
   const [savedLocally, setSavedLocally] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const navigate = useNavigate();
 
   const setPricing = useCallback(fn => { setPricingState(fn); setPricingDirty(true); }, []);
   const setMaterialPrices = useCallback(fn => { setMaterialPricesState(fn); setPricingDirty(true); }, []);
@@ -128,6 +130,19 @@ export default function AdminJobPage() {
       tradesman_rate: str(defaults.tradesman_rate), senior_apprentice_rate: str(defaults.senior_apprentice_rate),
       apprentice_rate: str(defaults.apprentice_rate), gst_rate: str(defaults.gst_rate),
     }));
+  }
+
+  async function removeJob() {
+    if (busy) return;
+    setBusy('delete');
+    try {
+      await deleteJob(job.id);
+      toast.success(`Job ${job.jobNumber} deleted.`);
+      navigate('/admin', { replace: true });
+    } catch (e) {
+      toast.error(friendlyError(e));
+      setBusy('');
+    }
   }
 
   async function run(label, fn, success) {
@@ -303,6 +318,11 @@ export default function AdminJobPage() {
               )}
             </div>
           )}
+          <div className="card side-card">
+            <h3>Delete job</h3>
+            <p className="muted small">Permanently removes this job, its files and its history.</p>
+            <Button size="sm" variant="ghost" icon="trash" className="danger-text" onClick={() => { setDeleteConfirm(''); setModal('delete'); }}>Delete job</Button>
+          </div>
         </aside>
       </div>
 
@@ -351,6 +371,18 @@ export default function AdminJobPage() {
           <input type="checkbox" checked={savedLocally} onChange={e => setSavedLocally(e.target.checked)} />
           <span>I've saved the approved PDF to the office computer.</span>
         </label>
+      </Modal>
+
+      <Modal open={modal === 'delete'} title={`Delete job ${job.jobNumber}?`} onClose={() => setModal(null)} size="sm"
+        footer={<>
+          <Button onClick={() => setModal(null)}>Cancel</Button>
+          <Button variant="danger" icon="trash" loading={busy === 'delete'}
+            disabled={deleteConfirm.trim().toUpperCase() !== String(job.jobNumber).toUpperCase() || saveState === 'saving' || saveState === 'pending'}
+            onClick={removeJob}>Delete permanently</Button>
+        </>}>
+        <p>This permanently deletes <strong>{jobTitle(job)}</strong>: the job sheet, photos, signatures, map, pricing, PDFs and history. <strong>It can't be undone.</strong></p>
+        {(s === 'approved' || s === 'completed') && <p className="muted small">If you need the approved PDF, download it from <em>Documents</em> first.</p>}
+        <Field label={`Type ${job.jobNumber} to confirm`} value={deleteConfirm} onChange={setDeleteConfirm} autoComplete="off" />
       </Modal>
 
       <Modal open={modal === 'complete'} title="Mark job completed" onClose={() => setModal(null)} size="sm"

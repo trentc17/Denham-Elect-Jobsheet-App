@@ -601,3 +601,4 @@ a { color: var(--gold-dark); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+.danger-text { color: var(--danger); }
