@@ -1,8 +1,8 @@
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { Field, Section, Button } from '../../components/ui';
 import Icon from '../../components/Icon';
-import { blankLabour, blankMaterial, blankSundry, withAutoHours, shortName, TRADE_ROLES } from '../../lib/jobModel';
-import { sanitizeDecimal, formatCents, toCents } from '../../lib/format';
+import { blankLabour, blankMaterial, blankSundry, withAutoHours, shortName, labourForNextDay, labourDayNumbers, TRADE_ROLES } from '../../lib/jobModel';
+import { sanitizeDecimal, formatCents, toCents, formatDate } from '../../lib/format';
 import { computeHours } from './rows';
 import { useTeam } from './useTeam';
 
@@ -67,6 +67,9 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
   const removeRow = (section, id) => update(j => auto(section, { ...j, [section]: j[section].filter(r => r.id !== id) }));
   const sundriesTotal = job.sundries.reduce((s, x) => s + (toCents(x.amount) ?? 0), 0);
   const linked = job.labour.some(l => team.find(t => t.id === l.workerId)?.trade_role);
+  const dayOf = labourDayNumbers(job.labour);
+  const multiDay = dayOf.size > 1;
+  const weekday = iso => { const [y, m, dd] = iso.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-AU', { weekday: 'short' }); };
   const ro = !editable;
 
   return (
@@ -93,7 +96,11 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
             <span>Date</span><span>Name</span><span>Start</span><span>Finish</span><span>Travel</span><span>Total hrs</span><span />
           </div>
           {job.labour.map((r, i) => (
-            <div className="row-card" key={r.id}>
+            <Fragment key={r.id}>
+            {multiDay && r.date && r.date !== job.labour[i - 1]?.date && (
+              <div className="labour-day">Day {dayOf.get(r.date)} · {weekday(r.date)} {formatDate(r.date)}</div>
+            )}
+            <div className="row-card">
               <span className="row-num">Labour {i + 1}</span>
               <Field label="Date" type="date" value={r.date} onChange={v => setRow('labour', r.id, { date: v })} readOnly={ro} className="c-date" />
               <WorkerField row={r} team={team} index={i} readOnly={ro} onChange={patch => setRow('labour', r.id, patch)} />
@@ -107,15 +114,22 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
                 </button>
               )}
             </div>
+            </Fragment>
           ))}
         </div>
         {errors.labour && <p className="field-msg error">{errors.labour}</p>}
         {editable && (
-          <Button icon="plus" onClick={() => {
-            const prev = job.labour[job.labour.length - 1];
-            addRow('labour', blankLabour(prev?.date || d.jobDate));
-          }}>Add labour row</Button>
+          <div className="toolbar">
+            <Button icon="plus" onClick={() => {
+              const prev = job.labour[job.labour.length - 1];
+              addRow('labour', blankLabour(prev?.date || d.jobDate));
+            }}>Add labour row</Button>
+            <Button icon="clock" onClick={() => update(j => withAutoHours({ ...j, labour: [...j.labour, ...labourForNextDay(j.labour, j.details.jobDate)] }, team))}>
+              Add another day
+            </Button>
+          </div>
         )}
+        {editable && <p className="muted small">Job over more than one day? <strong>Add another day</strong> copies the same people onto the next day – just fill in their times. You can change any date.</p>}
       </Section>
 
       <Section title="Job description" id="description">

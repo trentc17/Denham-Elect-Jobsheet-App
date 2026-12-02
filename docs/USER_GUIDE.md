@@ -10,6 +10,7 @@ The job sheet follows the paper form in three steps:
 
 1. **Job details** – meter #, client name/order #, tradesman, safety certificate #, address, labour, job description, materials used, sundries, labour hours, client email.
    - **Labour:** pick each person from the **Name** list (or *Someone else…* to type a name). Total hours work themselves out from start, finish and travel. Travel can be typed freely – write *inc* (e.g. "0.5 (inc)") when it's already included in the times, so it isn't added twice.
+   - **Jobs over several days:** tap **Add another day** – the same people are copied onto the next day with blank times, under a *Day 2* heading. Fill in their times, remove anyone who wasn't there, or change any date.
    - **Labour hours** fill in automatically: each person's hours go on their line (Tradesman, Senior Apprentice or Junior Apprentice) from the job role the office has given them. Lines nobody worked stay blank.
    - **Sundries** are flat charges (parking, call-out and so on): add a line and enter the dollar amount excluding GST. They're added to the total before GST.
    - Material prices are filled in by the office.
