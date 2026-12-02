@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeTotals, exGstFromInc, parseQuantity } from '../lib/pricing';
 import { toCents, formatCents, formatAUD, formatDate, parseNumber, sanitizeDecimal } from '../lib/format';
 import { computeHours } from '../features/job/rows';
-import { newJob, toSavePayload, validateForSubmit, normalizeJob, checkProgress, hoursFromLabour, withAutoHours, shortName } from '../lib/jobModel';
+import { newJob, toSavePayload, validateForSubmit, normalizeJob, checkProgress, hoursFromLabour, withAutoHours, shortName, nextDay, labourForNextDay, labourDayNumbers } from '../lib/jobModel';
 import { ALL_CHECK_ITEMS, TOTAL_CHECKS } from '../data/checklist';
 
 describe('money', () => {
@@ -90,6 +90,28 @@ describe('GST totals', () => {
   it('handles an unpriced job', () => {
     const t = computeTotals({ ...job, pricing: {}, materialPrices: {} });
     expect(t.totalIncGstCents).toBe(0);
+  });
+});
+
+describe('multi-day labour', () => {
+  it('works out the next calendar day', () => {
+    expect(nextDay('2026-12-02')).toBe('2026-12-03');
+    expect(nextDay('2026-12-31')).toBe('2027-01-01');
+    expect(nextDay('2028-02-28')).toBe('2028-02-29');
+  });
+  it('copies the latest day\'s people onto the next day with blank times', () => {
+    const labour = [
+      { id: '1', date: '2026-12-02', name: 'Sam S.', workerId: 'u1', start: '07:00', finish: '15:00', totalHours: '8' },
+      { id: '2', date: '2026-12-03', name: 'Sam S.', workerId: 'u1', start: '07:00', finish: '12:00', totalHours: '5' },
+      { id: '3', date: '2026-12-03', name: 'Jo A.', workerId: '', start: '07:00', finish: '12:00', totalHours: '5' },
+      { id: '4', date: '2026-12-03', name: 'Sam S.', workerId: 'u1', start: '13:00', finish: '15:00', totalHours: '2' },
+    ];
+    const rows = labourForNextDay(labour, '2026-12-01');
+    expect(rows.map(r => [r.date, r.name, r.workerId, r.start, r.totalHours])).toEqual([
+      ['2026-12-04', 'Sam S.', 'u1', '', ''], ['2026-12-04', 'Jo A.', '', '', ''],
+    ]);
+    expect(labourForNextDay([], '2026-12-01').map(r => r.date)).toEqual(['2026-12-02']);
+    expect([...labourDayNumbers(labour)]).toEqual([['2026-12-02', 1], ['2026-12-03', 2]]);
   });
 });
 

@@ -26,6 +26,39 @@ export function shortName(name) {
 
 export const blankLabour = (date = todayISO(), name = '', workerId = '') =>
   ({ id: uid(), date, name, workerId, start: '', finish: '', travel: '', totalHours: '' });
+/** The day after a YYYY-MM-DD date (calendar arithmetic, no time zones). */
+export function nextDay(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!m) return todayISO();
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Rows for the next day of a multi-day job: the same people as on the latest
+ * day so far (start/finish/travel left blank), dated the day after it.
+ */
+export function labourForNextDay(labour, fallbackDate) {
+  const dates = labour.map(l => l.date).filter(Boolean).sort();
+  const last = dates[dates.length - 1] || fallbackDate || todayISO();
+  const date = nextDay(last);
+  const seen = new Set();
+  const rows = [];
+  for (const l of labour.filter(r => r.date === last)) {
+    const key = l.workerId || l.name.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    rows.push(blankLabour(date, l.name, l.workerId));
+  }
+  return rows.length ? rows : [blankLabour(date)];
+}
+
+/** Day number (1, 2, 3…) for each date, in date order. */
+export function labourDayNumbers(labour) {
+  const dates = [...new Set(labour.map(l => l.date).filter(Boolean))].sort();
+  return new Map(dates.map((d, i) => [d, i + 1]));
+}
+
 export const blankMaterial = () => ({ id: uid(), quantity: '', description: '', supplier: '' });
 export const blankSundry = () => ({ id: uid(), description: '', amount: '' });
 
