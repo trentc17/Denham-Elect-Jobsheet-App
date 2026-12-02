@@ -65,7 +65,7 @@ export default function PricingPanel({ job, pricing, setPricing, materialPrices,
       <Section title="Sundries" subtitle="Flat charges entered on the job sheet, excluding GST. They're added to the total before GST. Change them on the Correct tab.">
         {job.sundries.length === 0 ? <p className="muted">No sundries on this job.</p> : (
           <div className="price-table price-sundries">
-            <div className="price-head"><span>Sundry</span><span className="num">$ Amount exc GST</span></div>
+            <div className="price-head"><span>Sundries</span><span className="num">$ Amount exc GST</span></div>
             {job.sundries.map(x => (
               <div className="price-row" key={x.id}>
                 <span className="price-label">{x.description || <span className="muted">—</span>}</span>

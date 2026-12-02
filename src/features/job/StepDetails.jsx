@@ -159,15 +159,15 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
         {job.sundries.length > 0 && (
           <div className="rows rows-sundries">
             <div className="rows-head" aria-hidden>
-              <span>Sundry</span><span>$ Amount</span><span />
+              <span>Sundries</span><span>$ Amount</span><span />
             </div>
             {job.sundries.map((r, i) => (
               <div className="row-card" key={r.id}>
-                <span className="row-num">Sundry {i + 1}</span>
-                <Field label="Sundry" value={r.description} onChange={v => setRow('sundries', r.id, { description: v })} readOnly={ro} className="c-desc" />
+                <span className="row-num">Sundries {i + 1}</span>
+                <Field label="Sundries" value={r.description} onChange={v => setRow('sundries', r.id, { description: v })} readOnly={ro} className="c-desc" />
                 <Field label="$ Amount exc GST" value={r.amount} inputMode="decimal" onChange={v => setRow('sundries', r.id, { amount: sanitizeDecimal(v) })} readOnly={ro} className="c-amount" placeholder="0.00" />
                 {editable && (
-                  <button type="button" className="row-remove" onClick={() => removeRow('sundries', r.id)} aria-label={`Remove sundry ${i + 1}`}>
+                  <button type="button" className="row-remove" onClick={() => removeRow('sundries', r.id)} aria-label={`Remove sundries line ${i + 1}`}>
                     <Icon name="trash" size={17} />
                   </button>
                 )}
@@ -177,7 +177,7 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
           </div>
         )}
         {!job.sundries.length && !editable && <p className="muted">No sundries.</p>}
-        {editable && <Button icon="plus" onClick={() => addRow('sundries', blankSundry())}>Add sundry</Button>}
+        {editable && <Button icon="plus" onClick={() => addRow('sundries', blankSundry())}>Add sundries</Button>}
       </Section>
 
       <Section
