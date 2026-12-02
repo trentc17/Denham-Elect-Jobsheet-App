@@ -11,7 +11,7 @@ The job sheet follows the paper form in three steps:
 1. **Job details** – meter #, client name/order #, tradesman, safety certificate #, address, labour, job description, materials used, sundries, labour hours, client email.
    - **Labour:** pick each person from the **Name** list (or *Someone else…* to type a name). Total hours work themselves out from start, finish and travel. Travel can be typed freely – write *inc* (e.g. "0.5 (inc)") when it's already included in the times, so it isn't added twice.
    - **Labour hours** fill in automatically: each person's hours go on their line (Tradesman, Senior Apprentice or Junior Apprentice) from the job role the office has given them. Lines nobody worked stay blank.
-   - **Sundries** are flat charges with no GST (parking, call-out and so on): add a line and enter the dollar amount.
+   - **Sundries** are flat charges (parking, call-out and so on): add a line and enter the dollar amount excluding GST. They're added to the total before GST.
    - Material prices are filled in by the office.
 2. **Installation checks** – tap **OK** or **N/A** for each of the 28 items; enter the earth resistance, earth fault loop, RCD trip time and MEN readings beside their items; add comments; draw the site map with your finger (or draw over a photo); add photos.
 3. **Review and submission** – check the summary, fix anything listed under *Before you submit*, have the client read the declaration, get the client to sign (**Denham to sign** is optional), tick the confirmation and tap **Submit job**. *Preview PDF* shows exactly what the office will receive.
@@ -25,7 +25,7 @@ After submitting, the job is locked. If the office needs a change it appears und
 **Reviewing a job** – opening a new submission moves it to *Awaiting review*.
 - *Job sheet* – the complete sheet and test results.
 - *Correct* – fix anything the electrician entered. Every change is recorded; the original submission is always kept.
-- *Pricing* – enter the **Invoice #** (printed next to the logo on the priced PDF), then the **cost of one item, excluding GST** for each material – the line total (quantity × cost) is worked out. Hourly rates come from *Settings → Hourly rates* automatically, and a labour line nobody worked stays blank. Sundries come from the job sheet with no GST added. Disposal or recycling is charged as a material line (add one on the *Correct* tab if needed). Then **Save pricing**.
+- *Pricing* – enter the **Invoice #** (printed next to the logo on the priced PDF), then the **cost of one item, excluding GST** for each material – the line total (quantity × cost) is worked out. Hourly rates come from *Settings → Hourly rates* automatically, and a labour line nobody worked stays blank. Sundries come from the job sheet (ex GST) and are added to the total before GST. Disposal or recycling is charged as a material line (add one on the *Correct* tab if needed). Then **Save pricing**.
 - *History* – timeline, every submitted version, and the full change log.
 
 **Return to electrician** with a comment, or **Approve** – this creates the final priced PDF and stores it against the job. **Mark completed** once invoiced. *Regenerate final PDF* creates a new approved version after a pricing correction (older versions are kept).

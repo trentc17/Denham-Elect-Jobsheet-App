@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Field, Section, Button } from '../../components/ui';
 import Icon from '../../components/Icon';
-import { blankLabour, blankMaterial, blankSundry, withAutoHours, TRADE_ROLES } from '../../lib/jobModel';
+import { blankLabour, blankMaterial, blankSundry, withAutoHours, shortName, TRADE_ROLES } from '../../lib/jobModel';
 import { sanitizeDecimal, formatCents, toCents } from '../../lib/format';
 import { computeHours } from './rows';
 import { useTeam } from './useTeam';
@@ -26,7 +26,7 @@ function WorkerField({ row, team, onChange, readOnly, index }) {
         if (v === OTHER) { setTyping(true); onChange({ workerId: '', name: '' }); return; }
         setTyping(false);
         const t = team.find(x => x.id === v);
-        onChange({ workerId: v, name: t ? t.full_name : '' });
+        onChange({ workerId: v, name: t ? shortName(t.full_name) : '' });
       }}>
         <option value="">Choose…</option>
         {team.map(t => (
@@ -154,7 +154,7 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
 
       <Section
         title="Sundries"
-        subtitle="Flat charges with no GST added (e.g. parking, call-out). Enter the dollar amount."
+        subtitle="Flat charges (e.g. parking, call-out). Enter the dollar amount excluding GST – GST is added to the final total."
       >
         {job.sundries.length > 0 && (
           <div className="rows rows-sundries">
@@ -165,7 +165,7 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
               <div className="row-card" key={r.id}>
                 <span className="row-num">Sundry {i + 1}</span>
                 <Field label="Sundry" value={r.description} onChange={v => setRow('sundries', r.id, { description: v })} readOnly={ro} className="c-desc" />
-                <Field label="$ Amount (no GST)" value={r.amount} inputMode="decimal" onChange={v => setRow('sundries', r.id, { amount: sanitizeDecimal(v) })} readOnly={ro} className="c-amount" placeholder="0.00" />
+                <Field label="$ Amount exc GST" value={r.amount} inputMode="decimal" onChange={v => setRow('sundries', r.id, { amount: sanitizeDecimal(v) })} readOnly={ro} className="c-amount" placeholder="0.00" />
                 {editable && (
                   <button type="button" className="row-remove" onClick={() => removeRow('sundries', r.id)} aria-label={`Remove sundry ${i + 1}`}>
                     <Icon name="trash" size={17} />

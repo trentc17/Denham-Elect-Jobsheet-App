@@ -3,6 +3,7 @@ import { CHECK_GROUPS, MEN_READINGS } from '../../data/checklist';
 import { DECLARATION_TEXT, DECLARATION_BOLD } from '../../data/declaration';
 import { formatDate, formatCents } from '../../lib/format';
 import { LABOUR_LINES } from '../../lib/pricing';
+import { shortName } from '../../lib/jobModel';
 
 const FONT_BASE = typeof window !== 'undefined' ? `${window.location.origin}/fonts` : '/fonts';
 Font.register({
@@ -206,7 +207,7 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
           <View style={s.labourTable} key={bi} wrap={false}>
             {[
               ['DATE', l => formatDate(l.date)],
-              ['NAME', l => l.name],
+              ['NAME', l => shortName(l.name)],
               ['START', l => l.start],
               ['FINISH', l => l.finish],
               ['TRAVEL', l => l.travel],
@@ -251,7 +252,7 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
           {sundries.map(x => (
             <View style={s.tr} key={x.id} wrap={false}>
               <Text style={[s.td, s.cQty]} />
-              <Text style={[s.td, s.cDesc]}>{x.description || 'Sundry'} <Text style={{ color: GREY, fontSize: 7 }}>(sundry – no GST)</Text></Text>
+              <Text style={[s.td, s.cDesc]}>{x.description || 'Sundry'} <Text style={{ color: GREY, fontSize: 7 }}>(sundry)</Text></Text>
               <Text style={[s.td, s.cSup]} />
               <Text style={[s.td, s.cCost]} />
               <Text style={[s.td, s.cEx, { borderRightWidth: 0 }]}>{totals ? formatCents(sundryPrice(x.id)?.amountCents) : (x.amount ? formatCents(Math.round(Number(x.amount) * 100)) : '')}</Text>
@@ -278,9 +279,6 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
           })}
         </View>
         <View style={s.totals} wrap={false}>
-          {totals?.sundriesCents ? (
-            <View style={s.totalRow}><Text style={s.totalLabel}>Incl. sundries (no GST) $</Text><Text style={s.totalValue}>{formatCents(totals.sundriesCents)}</Text></View>
-          ) : null}
           <View style={s.totalRow}><Text style={s.totalLabel}>Total exc GST $</Text><Text style={s.totalValue}>{totals ? formatCents(totals.totalExGstCents) : ''}</Text></View>
           <View style={s.totalRow}><Text style={s.totalLabel}>GST $</Text><Text style={s.totalValue}>{totals ? formatCents(totals.gstCents) : ''}</Text></View>
           <View style={[s.totalRow, { borderBottomWidth: 0 }]}><Text style={[s.totalLabel, { fontWeight: 'bold' }]}>Total inc GST $</Text><Text style={[s.totalValue, { fontWeight: 'bold' }]}>{totals ? formatCents(totals.totalIncGstCents) : ''}</Text></View>

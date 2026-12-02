@@ -62,10 +62,10 @@ export default function PricingPanel({ job, pricing, setPricing, materialPrices,
         )}
       </Section>
 
-      <Section title="Sundries" subtitle="Flat charges entered on the job sheet. No GST is added. Change them on the Correct tab.">
+      <Section title="Sundries" subtitle="Flat charges entered on the job sheet, excluding GST. They're added to the total before GST. Change them on the Correct tab.">
         {job.sundries.length === 0 ? <p className="muted">No sundries on this job.</p> : (
           <div className="price-table price-sundries">
-            <div className="price-head"><span>Sundry</span><span className="num">$ Amount (no GST)</span></div>
+            <div className="price-head"><span>Sundry</span><span className="num">$ Amount exc GST</span></div>
             {job.sundries.map(x => (
               <div className="price-row" key={x.id}>
                 <span className="price-label">{x.description || <span className="muted">—</span>}</span>
@@ -83,7 +83,7 @@ export default function PricingPanel({ job, pricing, setPricing, materialPrices,
           <dl className="totals">
             <div><dt>Materials (ex GST)</dt><dd>{formatCents(totals.materialsExCents)}</dd></div>
             <div><dt>Labour (ex GST)</dt><dd>{formatCents(totals.labourExCents)}</dd></div>
-            <div><dt>Sundries (no GST)</dt><dd>{formatCents(totals.sundriesCents)}</dd></div>
+            <div><dt>Sundries (ex GST)</dt><dd>{formatCents(totals.sundriesCents)}</dd></div>
             <div className="sep"><dt>Total exc GST</dt><dd>{formatCents(totals.totalExGstCents)}</dd></div>
             <div><dt>GST</dt><dd>{formatCents(totals.gstCents)}</dd></div>
             <div className="grand"><dt>Total inc GST</dt><dd>{formatCents(totals.totalIncGstCents)}</dd></div>

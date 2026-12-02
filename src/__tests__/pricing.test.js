@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeTotals, exGstFromInc, parseQuantity } from '../lib/pricing';
 import { toCents, formatCents, formatAUD, formatDate, parseNumber, sanitizeDecimal } from '../lib/format';
 import { computeHours } from '../features/job/rows';
-import { newJob, toSavePayload, validateForSubmit, normalizeJob, checkProgress, hoursFromLabour, withAutoHours } from '../lib/jobModel';
+import { newJob, toSavePayload, validateForSubmit, normalizeJob, checkProgress, hoursFromLabour, withAutoHours, shortName } from '../lib/jobModel';
 import { ALL_CHECK_ITEMS, TOTAL_CHECKS } from '../data/checklist';
 
 describe('money', () => {
@@ -59,13 +59,13 @@ describe('GST totals', () => {
     expect(t.labour.find(l => l.key === 'apprentice').label).toBe('LABOUR - Junior Apprentice');
   });
 
-  it('adds sundries as flat amounts with no GST', () => {
+  it('adds sundries (ex GST) to the total before GST is added', () => {
     const t = computeTotals({ hours: {}, pricing, materials: [{ id: 'a', quantity: '2' }], materialPrices: { a: { unit_cost_ex_gst: '50' } },
       sundries: [{ id: 's1', amount: '15' }, { id: 's2', amount: '4.50' }, { id: 's3', amount: '' }] });
     expect(t.sundriesCents).toBe(1950);
-    expect(t.gstCents).toBe(1000); // 10% of the $100 materials only
-    expect(t.totalExGstCents).toBe(11950);
-    expect(t.totalIncGstCents).toBe(12950);
+    expect(t.totalExGstCents).toBe(11950); // $100 materials + $19.50 sundries
+    expect(t.gstCents).toBe(1195);         // 10% of the whole $119.50
+    expect(t.totalIncGstCents).toBe(13145);
   });
 
   it('keeps line amounts saved before per-item pricing', () => {
@@ -90,6 +90,19 @@ describe('GST totals', () => {
   it('handles an unpriced job', () => {
     const t = computeTotals({ ...job, pricing: {}, materialPrices: {} });
     expect(t.totalIncGstCents).toBe(0);
+  });
+});
+
+describe('labour names', () => {
+  it('shows first name and last initial', () => {
+    expect(shortName('Sam Sparks')).toBe('Sam S.');
+    expect(shortName('  mary   jane watson ')).toBe('mary W.');
+    expect(shortName('Alex')).toBe('Alex');
+    expect(shortName('Sam S.')).toBe('Sam S.');
+    expect(shortName('')).toBe('');
+  });
+  it('pre-fills the first labour row with the short name', () => {
+    expect(newJob({ tradesperson: 'Sam Sparks' }).labour[0].name).toBe('Sam S.');
   });
 });
 
@@ -120,6 +133,7 @@ describe('labour hours', () => {
     expect(computeHours('07:00', '', '')).toBe('');
   });
   it('accepts travel as text, and doesn\'t add travel marked "inc"', () => {
+    expect(computeHours('07:00', '11:30', '1')).toBe('5.5');
     expect(computeHours('07:00', '11:30', '0.5 hrs')).toBe('5');
     expect(computeHours('07:00', '11:30', '(inc)')).toBe('4.5');
     expect(computeHours('07:00', '11:30', '0.5 (inc)')).toBe('4.5');

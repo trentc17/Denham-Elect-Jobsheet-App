@@ -1,6 +1,6 @@
 import { CHECK_GROUPS, MEN_READINGS } from '../../data/checklist';
 import { DECLARATION_TEXT, DECLARATION_BOLD } from '../../data/declaration';
-import { checkProgress } from '../../lib/jobModel';
+import { checkProgress, shortName } from '../../lib/jobModel';
 import { formatDate, formatCents } from '../../lib/format';
 import { LABOUR_LINES } from '../../lib/pricing';
 import { Section } from '../../components/ui';
@@ -41,7 +41,7 @@ export default function JobSheetView({ job, totals }) {
             <thead><tr><th>Date</th><th>Name</th><th>Start</th><th>Finish</th><th>Travel</th><th className="num">Total hrs</th></tr></thead>
             <tbody>
               {job.labour.length ? job.labour.map(l => (
-                <tr key={l.id}><td>{formatDate(l.date)}</td><td>{l.name}</td><td>{l.start}</td><td>{l.finish}</td><td>{l.travel}</td><td className="num">{l.totalHours}</td></tr>
+                <tr key={l.id}><td>{formatDate(l.date)}</td><td>{shortName(l.name)}</td><td>{l.start}</td><td>{l.finish}</td><td>{l.travel}</td><td className="num">{l.totalHours}</td></tr>
               )) : <tr><td colSpan={6} className="muted">No labour recorded</td></tr>}
             </tbody>
           </table>
@@ -68,7 +68,7 @@ export default function JobSheetView({ job, totals }) {
               {!job.materials.length && <tr><td colSpan={totals ? 5 : 3} className="muted">No materials recorded</td></tr>}
               {job.sundries.map(x => (
                 <tr key={x.id}>
-                  <td /><td>{x.description} <span className="muted small">(sundry, no GST)</span></td><td />
+                  <td /><td>{x.description} <span className="muted small">(sundry)</span></td><td />
                   {totals && <><td /><td className="num">{formatCents(totals.sundryLines.find(l => l.id === x.id)?.amountCents)}</td></>}
                 </tr>
               ))}
@@ -84,7 +84,6 @@ export default function JobSheetView({ job, totals }) {
         </div>
         {totals && (
           <dl className="totals">
-            {totals.sundriesCents > 0 && <div><dt>Includes sundries (no GST)</dt><dd>{formatCents(totals.sundriesCents)}</dd></div>}
             <div><dt>Total exc GST</dt><dd>{formatCents(totals.totalExGstCents)}</dd></div>
             <div><dt>GST</dt><dd>{formatCents(totals.gstCents)}</dd></div>
             <div className="grand"><dt>Total inc GST</dt><dd>{formatCents(totals.totalIncGstCents)}</dd></div>

@@ -17,6 +17,13 @@ export const STATUS_LABELS = {
   completed: 'Completed',
 };
 
+/** "Sam Sparks" → "Sam S." (labour rows show first name and last initial). */
+export function shortName(name) {
+  const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length < 2) return parts[0] || '';
+  return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
+}
+
 export const blankLabour = (date = todayISO(), name = '', workerId = '') =>
   ({ id: uid(), date, name, workerId, start: '', finish: '', travel: '', totalHours: '' });
 export const blankMaterial = () => ({ id: uid(), quantity: '', description: '', supplier: '' });
@@ -62,7 +69,7 @@ export function newJob({ tradesperson = '', workerId = '' } = {}) {
     id: uid(),
     status: 'draft',
     details: { jobDate: today, tradesperson },
-    labour: [blankLabour(today, tradesperson, workerId)],
+    labour: [blankLabour(today, shortName(tradesperson), workerId)],
     materials: [blankMaterial()],
     sundries: [],
     signatures: { denham: { date: today }, client: { date: today } },

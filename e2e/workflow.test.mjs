@@ -119,7 +119,7 @@ test('electrician fills in the whole job sheet on an iPhone and submits it', asy
   assert.equal(await p.getByLabel('LABOUR – Junior Apprentice (HR)').inputValue(), '2');
   await p.getByRole('button', { name: 'Add sundry' }).click();
   await p.getByLabel('Sundry', { exact: true }).fill('Parking');
-  await p.getByLabel('$ Amount (no GST)').fill('15');
+  await p.getByLabel('$ Amount exc GST').fill('15');
   await p.getByLabel('Email').fill('client@example.com');
   await waitSaved(p);
   await shot(p, '01-electrician-details');
@@ -211,8 +211,8 @@ test('administrator reviews, corrects, prices and returns the job', async () => 
   await a.getByLabel('Invoice #').fill('INV-1001');
   await a.getByLabel('Cost each exc GST for RCBO 20A 30mA').fill('50');     // × 4 = 200
   await a.getByLabel('Cost each exc GST for 2.5mm TPS cable').fill('1.50'); // × 20m = 30
-  // labour 5×110 + 2×60 = 670; materials 230 → GST 90.00 on 900; + $15 sundry (no GST) → 915 ex; 1,005.00 inc
-  await a.getByText('$1,005.00').first().waitFor();
+  // labour 5×110 + 2×60 = 670; materials 230; sundry 15 → 915 ex GST; GST 91.50; 1,006.50 inc
+  await a.getByText('$1,006.50').first().waitFor();
   await a.getByRole('button', { name: 'Save pricing' }).click();
   await a.getByText('Pricing saved.').waitFor();
   await shot(a, '06-admin-pricing');
@@ -279,7 +279,7 @@ test('administrator approves, the priced PDF is stored, and the job is completed
   writeFileSync(out, buf);
   if (SHOTS) writeFileSync(`${SHOTS}/approved.pdf`, buf);
   const text = execFileSync('pdftotext', ['-layout', out, '-']).toString();
-  for (const expected of ['Compulsory Installation Check and Test Sheet', 'M-778900', '$1,005.00', '$915.00', '$90.00', '$200.00', '$50.00', 'INV-1001', 'Parking', 'RCBO 20A 30mA', 'Pat Client', '0.5Ω']) {
+  for (const expected of ['Compulsory Installation Check and Test Sheet', 'M-778900', '$1,006.50', '$915.00', '$91.50', '$200.00', '$50.00', 'INV-1001', 'Parking', 'Sam S.', 'Alex V.', 'RCBO 20A 30mA', 'Pat Client', '0.5Ω']) {
     assert.ok(text.includes(expected), `approved PDF contains "${expected}"`);
   }
   const pages = execFileSync('pdfinfo', [out]).toString().match(/Pages:\s+(\d+)/)[1];

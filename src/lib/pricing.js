@@ -25,10 +25,11 @@ export function parseQuantity(q) {
  * hours:  { tradesman, seniorApprentice, apprentice }  (text or numbers)
  * pricing: { tradesman_rate, senior_apprentice_rate, apprentice_rate, gst_rate, invoice_number }
  * materials: [{ id, quantity }], materialPrices: { [id]: { unit_cost_ex_gst } }
- * sundries: [{ id, amount }] – flat charges, no GST
+ * sundries: [{ id, amount }] – flat charges, entered excluding GST
  *
  * Materials are priced per item excluding GST; the line total is quantity ×
- * unit cost. GST applies to materials and labour only. A labour line with no
+ * unit cost. Materials, labour and sundries add up to the total excluding
+ * GST, and GST is added on that whole total at the end. A labour line with no
  * hours is left completely blank. (Disposal/recycling is charged as a
  * material line, not a separate fee.)
  */
@@ -59,9 +60,8 @@ export function computeTotals({ hours = {}, pricing = {}, materials = [], materi
   const labourEx = labour.reduce((s, l) => s + (l.amountCents ?? 0), 0);
   const sundriesCents = sundryLines.reduce((s, l) => s + (l.amountCents ?? 0), 0);
 
-  const taxable = materialsEx + labourEx;
-  const gst = Math.round(taxable * gstRate);
-  const totalExGst = taxable + sundriesCents;
+  const totalExGst = materialsEx + labourEx + sundriesCents;
+  const gst = Math.round(totalExGst * gstRate);
   return {
     gstRate,
     labour,
