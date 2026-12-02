@@ -416,4 +416,7 @@ enabled = true
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
 
 [functions.admin-users]
-verify_jwt = true
+# The function verifies the caller itself (signed-in, active administrator), so
+# the gateway's legacy-secret JWT check is off. It rejects tokens signed with
+# the newer JWT signing keys.
+verify_jwt = false

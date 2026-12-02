@@ -43,9 +43,15 @@ export async function inviteUser({ email, fullName, role }) {
     body: { action: 'invite', email, full_name: fullName, role, redirect_to: window.location.origin },
   });
   if (error) {
-    let detail = '';
-    try { detail = (await error.context?.json())?.error; } catch { /* ignore */ }
-    throw new Error(detail || 'The user-management function is not available. See docs/DEPLOYMENT.md (step: deploy the admin-users function).');
+    // FunctionsHttpError carries the response; relay/fetch errors don't.
+    const res = error.context instanceof Response ? error.context : null;
+    let body = null;
+    try { body = res ? await res.clone().json() : null; } catch { /* not JSON */ }
+    if (body?.error) throw new Error(body.error); // a message from our own function
+    if (res?.status === 404) throw new Error('The invite function isn\'t set up on Supabase yet. Deploy the "admin-users" edge function (see docs/DEPLOYMENT.md, step 5).');
+    if (res?.status === 401) throw new Error('Supabase rejected the request before it reached the invite function. In Supabase → Edge Functions → admin-users → Details, turn OFF "Verify JWT with legacy secret" and save (the function checks the administrator itself). (401' + (body?.message ? `: ${body.message}` : '') + ')');
+    const why = res ? `${res.status}${body?.message ? `: ${body.message}` : ''}` : (error.message || 'no response');
+    throw new Error(`The invite function couldn't be reached (${why}). Check it is deployed as "admin-users" on Supabase (docs/DEPLOYMENT.md, step 5).`);
   }
   return data;
 }
