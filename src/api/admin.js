@@ -221,3 +221,14 @@ export async function deleteJob(jobId) {
   const rows = unwrap(await supabase.from('jobs').delete().eq('id', jobId).select('id'));
   if (!rows.length) throw new Error('The job could not be deleted.');
 }
+
+export const storageDetails = () => supabase.rpc('storage_details').then(unwrap);
+
+/** Remove files left behind by jobs that no longer exist. */
+export async function removeLeftoverFiles(paths) {
+  const bucket = supabase.storage.from(STORAGE_BUCKET);
+  for (let i = 0; i < paths.length; i += 100) {
+    const { error } = await bucket.remove(paths.slice(i, i + 100));
+    if (error) throw error;
+  }
+}

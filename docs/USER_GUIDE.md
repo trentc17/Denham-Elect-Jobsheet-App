@@ -32,9 +32,11 @@ After submitting, the job is locked. If the office needs a change it appears und
 
 **Deleting a job** – open the job and use **Delete job** (bottom of the right-hand panel; at the bottom of the page on a phone). Tap **Yes, delete** to confirm. This permanently removes the job, its files, pricing and history (a record that it was deleted stays in the change log). Electricians can only delete their own drafts.
 
-**Saving job sheets and freeing up space** – after approving, download the approved PDF (*Documents*) and save it in the office job-sheets folder. Then use **Free up space** on the job to remove its photos and PDFs from the cloud. Everything else about the job stays. *Settings → Cloud storage* shows how much of the 1 GB allowance is used.
+**Saving job sheets and freeing up space** – after approving, download the approved PDF (*Documents*) and save it in the office job-sheets folder. Then use **Free up space** on the job to remove its photos and PDFs from the cloud. Everything else about the job stays. *Settings → Cloud storage* shows how much of the 1 GB allowance is used and which jobs the files belong to (every photo, signature, site map and PDF is a separate file). From there, **Free up space on finished jobs** clears photos and PDFs from all approved/completed jobs at once, and **Remove leftover files** clears files left behind by deleted jobs.
 
 **Notifications** – *Settings → Notifications → Turn on notifications* on each phone or computer you want notified. You'll get a notification whenever an electrician submits or resubmits a job sheet; tapping it opens the job. On iPhone it only works in the installed app (Safari → *Share* → *Add to Home Screen*, then open the app from the DE icon) and needs iOS 16.4 or later. *Send a test* checks it's working.
+
+**Staying signed in** – the app stays signed in on each device until you choose *Sign out* (tap your initials, top right). If a phone is lost or someone leaves, deactivate them on the *Users* page – they lose access straight away.
 
 **Users** – invite electricians and administrators, set each person's **job role** (Tradesman, Senior Apprentice, Junior Apprentice – this decides which labour line their hours go on), change access, deactivate leavers, send password resets.
 
