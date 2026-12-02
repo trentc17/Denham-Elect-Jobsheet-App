@@ -30,7 +30,7 @@ After submitting, the job is locked. If the office needs a change it appears und
 
 **Return to electrician** with a comment, or **Approve** – this creates the final priced PDF and stores it against the job. **Mark completed** once invoiced. *Regenerate final PDF* creates a new approved version after a pricing correction (older versions are kept).
 
-**Deleting a job** – open the job and use **Delete job** (bottom of the right-hand panel; at the bottom of the page on a phone). Type DELETE to confirm. This permanently removes the job, its files, pricing and history (a record that it was deleted stays in the change log). Electricians can only delete their own drafts.
+**Deleting a job** – open the job and use **Delete job** (bottom of the right-hand panel; at the bottom of the page on a phone). Tap **Yes, delete** to confirm. This permanently removes the job, its files, pricing and history (a record that it was deleted stays in the change log). Electricians can only delete their own drafts.
 
 **Saving job sheets and freeing up space** – after approving, download the approved PDF (*Documents*) and save it in the office job-sheets folder. Then use **Free up space** on the job to remove its photos and PDFs from the cloud. Everything else about the job stays. *Settings → Cloud storage* shows how much of the 1 GB allowance is used.
 

@@ -53,7 +53,6 @@ export default function AdminJobPage() {
   const reviewStarted = useRef(false);
   const [files, setFiles] = useState(null); // { photos, pdfs, bytes, removedAt }
   const [savedLocally, setSavedLocally] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState('');
   const navigate = useNavigate();
 
   const setPricing = useCallback(fn => { setPricingState(fn); setPricingDirty(true); }, []);
@@ -321,7 +320,7 @@ export default function AdminJobPage() {
           <div className="card side-card">
             <h3>Delete job</h3>
             <p className="muted small">Permanently removes this job, its files and its history.</p>
-            <Button size="sm" variant="ghost" icon="trash" className="danger-text" onClick={() => { setDeleteConfirm(''); setModal('delete'); }}>Delete job</Button>
+            <Button size="sm" variant="ghost" icon="trash" className="danger-text" onClick={() => setModal('delete')}>Delete job</Button>
           </div>
         </aside>
       </div>
@@ -373,16 +372,15 @@ export default function AdminJobPage() {
         </label>
       </Modal>
 
-      <Modal open={modal === 'delete'} title={`Delete job ${job.jobNumber}?`} onClose={() => setModal(null)} size="sm"
+      <Modal open={modal === 'delete'} title="Are you sure you want to delete this job?" onClose={() => setModal(null)} size="sm"
         footer={<>
-          <Button onClick={() => setModal(null)}>Cancel</Button>
+          <Button onClick={() => setModal(null)}>No</Button>
           <Button variant="danger" icon="trash" loading={busy === 'delete'}
-            disabled={deleteConfirm.trim().toUpperCase() !== 'DELETE' || saveState === 'saving' || saveState === 'pending'}
-            onClick={removeJob}>Delete permanently</Button>
+            disabled={saveState === 'saving' || saveState === 'pending'}
+            onClick={removeJob}>Yes, delete</Button>
         </>}>
-        <p>This permanently deletes <strong>{jobTitle(job)}</strong>: the job sheet, photos, signatures, map, pricing, PDFs and history. <strong>It can't be undone.</strong></p>
+        <p><strong>{job.jobNumber} · {jobTitle(job)}</strong> – the job sheet, photos, signatures, map, pricing, PDFs and history will be deleted. This can't be undone.</p>
         {(s === 'approved' || s === 'completed') && <p className="muted small">If you need the approved PDF, download it from <em>Documents</em> first.</p>}
-        <Field label="Type DELETE to confirm" value={deleteConfirm} onChange={setDeleteConfirm} autoComplete="off" autoCapitalize="characters" />
       </Modal>
 
       <Modal open={modal === 'complete'} title="Mark job completed" onClose={() => setModal(null)} size="sm"
