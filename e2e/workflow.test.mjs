@@ -91,15 +91,19 @@ test('electrician fills in the whole job sheet on an iPhone and submits it', asy
   await p.getByLabel(/Job address/).fill('12 Knight Terrace, Denham WA 6537');
   assert.equal(await p.getByLabel(/^Tradesman/).inputValue(), 'Sam Sparks', 'tradesman prefilled');
 
-  // Labour: start/finish/travel → total hours worked out automatically
+  // Labour: the electrician is pre-picked; start/finish/travel → total hours worked out automatically
+  const names = p.getByLabel('Name', { exact: true });
+  assert.match(await names.first().locator('option:checked').textContent(), /Sam Sparks \(Tradesman\)/);
   await p.getByLabel('Start').first().fill('07:00');
   await p.getByLabel('Finish').first().fill('11:30');
-  await p.getByLabel('Travel (hrs)').first().fill('0.5');
+  await p.getByLabel('Travel').first().fill('0.5');
   assert.equal(await p.getByLabel('Total hrs').first().inputValue(), '5');
   await p.getByRole('button', { name: 'Add labour row' }).click();
-  await p.getByLabel('Name', { exact: true }).nth(1).fill('Jo Apprentice');
+  await names.nth(1).selectOption({ label: 'Alex Volt (Junior Apprentice)' });
   await p.getByLabel('Start').nth(1).fill('07:00');
   await p.getByLabel('Finish').nth(1).fill('09:00');
+  await p.getByLabel('Travel').nth(1).fill('(inc)'); // typed as text; "inc" isn't added again
+  assert.equal(await p.getByLabel('Total hrs').nth(1).inputValue(), '2');
 
   await p.getByLabel('Job description').fill('Replaced main switchboard.\nInstalled 4 RCBOs and tested all circuits.');
   await p.getByLabel('Qty.').first().fill('4');
@@ -109,8 +113,13 @@ test('electrician fills in the whole job sheet on an iPhone and submits it', asy
   await p.getByLabel('Qty.').nth(1).fill('20m');
   await p.getByLabel('Materials used').nth(1).fill('2.5mm TPS cable');
   await p.getByLabel('Supplier').nth(1).fill('MMEM');
-  await p.getByLabel('LABOUR – Tradesman (HR)').fill('5');
-  await p.getByLabel('LABOUR – Apprentice (HR)').fill('2');
+  // Hours go on each person's labour line automatically, from their job role
+  assert.equal(await p.getByLabel('LABOUR – Tradesman (HR)').inputValue(), '5');
+  assert.equal(await p.getByLabel('LABOUR – Senior Apprentice (HR)').inputValue(), '');
+  assert.equal(await p.getByLabel('LABOUR – Junior Apprentice (HR)').inputValue(), '2');
+  await p.getByRole('button', { name: 'Add sundry' }).click();
+  await p.getByLabel('Sundry', { exact: true }).fill('Parking');
+  await p.getByLabel('$ Amount exc GST').fill('15');
   await p.getByLabel('Email').fill('client@example.com');
   await waitSaved(p);
   await shot(p, '01-electrician-details');
@@ -197,11 +206,13 @@ test('administrator reviews, corrects, prices and returns the job', async () => 
 
   // Pricing
   await a.getByRole('tab', { name: /Pricing/ }).click();
-  await a.getByRole('button', { name: 'Apply standard rates' }).click();
-  await a.getByLabel('Cost for RCBO 20A 30mA').fill('220');
-  await a.getByLabel('Cost exc GST for 2.5mm TPS cable').fill('30');
-  // labour 5*110 + 2*60 = 670; materials 200 + 30 = 230 → 900 ex; GST 90.00; 990.00
-  await a.getByText('$990.00').first().waitFor();
+  // Hourly rates come from Settings automatically
+  assert.equal(await a.getByLabel('LABOUR - Tradesman rate').inputValue(), '110');
+  await a.getByLabel('Invoice #').fill('INV-1001');
+  await a.getByLabel('Cost each exc GST for RCBO 20A 30mA').fill('50');     // × 4 = 200
+  await a.getByLabel('Cost each exc GST for 2.5mm TPS cable').fill('1.50'); // × 20m = 30
+  // labour 5×110 + 2×60 = 670; materials 230; sundry 15 → 915 ex GST; GST 91.50; 1,006.50 inc
+  await a.getByText('$1,006.50').first().waitFor();
   await a.getByRole('button', { name: 'Save pricing' }).click();
   await a.getByText('Pricing saved.').waitFor();
   await shot(a, '06-admin-pricing');
@@ -268,7 +279,7 @@ test('administrator approves, the priced PDF is stored, and the job is completed
   writeFileSync(out, buf);
   if (SHOTS) writeFileSync(`${SHOTS}/approved.pdf`, buf);
   const text = execFileSync('pdftotext', ['-layout', out, '-']).toString();
-  for (const expected of ['Compulsory Installation Check and Test Sheet', 'M-778900', '$990.00', '$90.00', 'RCBO 20A 30mA', 'Pat Client', '0.5Ω']) {
+  for (const expected of ['Compulsory Installation Check and Test Sheet', 'M-778900', '$1,006.50', '$915.00', '$91.50', '$200.00', '$50.00', 'INV-1001', 'Parking', 'Sam S.', 'Alex V.', 'RCBO 20A 30mA', 'Pat Client', '0.5Ω']) {
     assert.ok(text.includes(expected), `approved PDF contains "${expected}"`);
   }
   const pages = execFileSync('pdfinfo', [out]).toString().match(/Pages:\s+(\d+)/)[1];

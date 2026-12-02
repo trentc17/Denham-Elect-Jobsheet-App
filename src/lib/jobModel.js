@@ -17,18 +17,61 @@ export const STATUS_LABELS = {
   completed: 'Completed',
 };
 
-export const blankLabour = (date = todayISO(), name = '') =>
-  ({ id: uid(), date, name, start: '', finish: '', travel: '', totalHours: '' });
-export const blankMaterial = () => ({ id: uid(), quantity: '', description: '', supplier: '' });
+/** "Sam Sparks" → "Sam S." (labour rows show first name and last initial). */
+export function shortName(name) {
+  const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length < 2) return parts[0] || '';
+  return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
+}
 
-export function newJob({ tradesperson = '' } = {}) {
+export const blankLabour = (date = todayISO(), name = '', workerId = '') =>
+  ({ id: uid(), date, name, workerId, start: '', finish: '', travel: '', totalHours: '' });
+export const blankMaterial = () => ({ id: uid(), quantity: '', description: '', supplier: '' });
+export const blankSundry = () => ({ id: uid(), description: '', amount: '' });
+
+/** Trade roles (set by an administrator on each user) and the labour line each one charges to. */
+export const TRADE_ROLES = [
+  { value: 'tradesman', label: 'Tradesman', hoursKey: 'tradesman' },
+  { value: 'senior_apprentice', label: 'Senior Apprentice', hoursKey: 'seniorApprentice' },
+  { value: 'apprentice', label: 'Junior Apprentice', hoursKey: 'apprentice' },
+];
+
+/**
+ * Labour-line hours worked out from the labour rows, using each linked team
+ * member's trade role. Returns null when no row is linked to someone with a
+ * trade role (the hours are then left for the electrician to fill in).
+ */
+export function hoursFromLabour(labour, team = []) {
+  const roleOf = new Map(team.map(t => [t.id, t.trade_role]));
+  const sums = { tradesman: 0, seniorApprentice: 0, apprentice: 0 };
+  let any = false;
+  for (const row of labour) {
+    const role = TRADE_ROLES.find(r => r.value === roleOf.get(row.workerId));
+    if (!role) continue;
+    any = true;
+    const h = Number(String(row.totalHours || '').replace(/[^0-9.]/g, ''));
+    if (Number.isFinite(h)) sums[role.hoursKey] += h;
+  }
+  if (!any) return null;
+  const fmt = n => (n > 0 ? String(Math.round(n * 100) / 100) : '');
+  return { tradesman: fmt(sums.tradesman), seniorApprentice: fmt(sums.seniorApprentice), apprentice: fmt(sums.apprentice) };
+}
+
+/** Apply hoursFromLabour() to a job, leaving hours alone if nothing is linked. */
+export function withAutoHours(job, team) {
+  const hours = hoursFromLabour(job.labour, team);
+  return hours ? { ...job, hours } : job;
+}
+
+export function newJob({ tradesperson = '', workerId = '' } = {}) {
   const today = todayISO();
   return normalizeJob({
     id: uid(),
     status: 'draft',
     details: { jobDate: today, tradesperson },
-    labour: [blankLabour(today, tradesperson)],
+    labour: [blankLabour(today, shortName(tradesperson), workerId)],
     materials: [blankMaterial()],
+    sundries: [],
     signatures: { denham: { date: today }, client: { date: today } },
   });
 }
@@ -64,8 +107,9 @@ export function normalizeJob(j = {}) {
       tradesman: str(j.hours?.tradesman), seniorApprentice: str(j.hours?.seniorApprentice),
       apprentice: str(j.hours?.apprentice),
     },
-    labour: (j.labour || []).map(l => ({ ...blankLabour(''), ...l, id: l.id || uid() })),
+    labour: (j.labour || []).map(l => ({ ...blankLabour(''), ...l, workerId: l.workerId || '', id: l.id || uid() })),
     materials: (j.materials || []).map(m => ({ ...blankMaterial(), ...m, id: m.id || uid() })),
+    sundries: (j.sundries || []).map(x => ({ ...blankSundry(), ...x, amount: str(x.amount), id: x.id || uid() })),
     checks: {
       results: { ...(c.results || {}) },
       readings: {
@@ -82,7 +126,7 @@ export function normalizeJob(j = {}) {
   };
 }
 
-const isBlank = obj => Object.entries(obj).every(([k, v]) => k === 'id' || k === 'date' || str(v).trim() === '');
+const isBlank = obj => Object.entries(obj).every(([k, v]) => k === 'id' || k === 'date' || k === 'workerId' || str(v).trim() === '');
 
 /** Shape sent to save_job. Drops completely empty table rows. */
 export function toSavePayload(job) {
@@ -92,6 +136,7 @@ export function toSavePayload(job) {
     hours: job.hours,
     labour: job.labour.filter(l => !isBlank(l)),
     materials: job.materials.filter(m => !isBlank(m)),
+    sundries: job.sundries.filter(x => !isBlank(x)),
     checks: job.checks,
     map: { notes: job.map.notes, image: storedOnly(job.map.image) },
     photos: job.photos.filter(p => p.path && !p.path.startsWith('data:')),
@@ -127,7 +172,6 @@ export function validateForSubmit(job) {
   if (!job.labour.some(l => !isBlank(l))) issues.push({ step: 0, field: 'labour', message: 'No labour has been recorded' });
   const { marked, total } = checkProgress(job);
   if (marked < total) issues.push({ step: 1, field: 'checks', message: `${total - marked} installation check${total - marked === 1 ? '' : 's'} not marked OK or N/A`, warning: true });
-  if (!job.signatures.denham.image) issues.push({ step: 2, field: 'denhamSig', message: 'Denham signature is missing' });
   if (!job.signatures.client.image) issues.push({ step: 2, field: 'clientSig', message: 'Client signature is missing', warning: true });
   if (!job.declaration) issues.push({ step: 2, field: 'declaration', message: 'Declaration has not been confirmed' });
   return issues;

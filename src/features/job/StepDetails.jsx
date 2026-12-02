@@ -1,15 +1,56 @@
+import { useId, useState } from 'react';
 import { Field, Section, Button } from '../../components/ui';
 import Icon from '../../components/Icon';
-import { blankLabour, blankMaterial } from '../../lib/jobModel';
-import { sanitizeDecimal } from '../../lib/format';
+import { blankLabour, blankMaterial, blankSundry, withAutoHours, shortName, TRADE_ROLES } from '../../lib/jobModel';
+import { sanitizeDecimal, formatCents, toCents } from '../../lib/format';
 import { computeHours } from './rows';
+import { useTeam } from './useTeam';
+
+const OTHER = '__other';
+const roleLabel = r => TRADE_ROLES.find(x => x.value === r)?.label;
+
+/** Pick a team member for a labour row (their trade role sets the hours line), or type any name. */
+function WorkerField({ row, team, onChange, readOnly, index }) {
+  const id = useId();
+  const [typing, setTyping] = useState(() => !row.workerId && Boolean(row.name));
+  if (readOnly || team.length === 0) {
+    return <Field label="Name" value={row.name} onChange={v => onChange({ name: v, workerId: '' })} readOnly={readOnly} className="c-name" />;
+  }
+  const listed = team.some(t => t.id === row.workerId);
+  const value = row.workerId || (typing ? OTHER : '');
+  return (
+    <div className="field c-name">
+      <label htmlFor={id}>Name</label>
+      <select id={id} value={value} onChange={e => {
+        const v = e.target.value;
+        if (v === OTHER) { setTyping(true); onChange({ workerId: '', name: '' }); return; }
+        setTyping(false);
+        const t = team.find(x => x.id === v);
+        onChange({ workerId: v, name: t ? shortName(t.full_name) : '' });
+      }}>
+        <option value="">Choose…</option>
+        {team.map(t => (
+          <option key={t.id} value={t.id}>{t.full_name}{roleLabel(t.trade_role) ? ` (${roleLabel(t.trade_role)})` : ''}</option>
+        ))}
+        {row.workerId && !listed && <option value={row.workerId}>{row.name}</option>}
+        <option value={OTHER}>Someone else…</option>
+      </select>
+      {value === OTHER && (
+        <input aria-label={`Name for labour row ${index + 1}`} value={row.name} placeholder="Type their name"
+          onChange={e => onChange({ name: e.target.value, workerId: '' })} style={{ marginTop: 6 }} />
+      )}
+    </div>
+  );
+}
 
 export default function StepDetails({ job, update, editable, errors = {} }) {
   const d = job.details;
+  const team = useTeam();
   const setDetail = (k, v) => update(j => ({ ...j, details: { ...j.details, [k]: v } }));
   const setHours = (k, v) => update(j => ({ ...j, hours: { ...j.hours, [k]: sanitizeDecimal(v) } }));
+  const auto = (section, j) => (section === 'labour' ? withAutoHours(j, team) : j);
 
-  const setRow = (section, id, patch) => update(j => ({
+  const setRow = (section, id, patch) => update(j => auto(section, {
     ...j,
     [section]: j[section].map(r => {
       if (r.id !== id) return r;
@@ -22,8 +63,10 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
       return next;
     }),
   }));
-  const addRow = (section, row) => update(j => ({ ...j, [section]: [...j[section], row] }));
-  const removeRow = (section, id) => update(j => ({ ...j, [section]: j[section].filter(r => r.id !== id) }));
+  const addRow = (section, row) => update(j => auto(section, { ...j, [section]: [...j[section], row] }));
+  const removeRow = (section, id) => update(j => auto(section, { ...j, [section]: j[section].filter(r => r.id !== id) }));
+  const sundriesTotal = job.sundries.reduce((s, x) => s + (toCents(x.amount) ?? 0), 0);
+  const linked = job.labour.some(l => team.find(t => t.id === l.workerId)?.trade_role);
   const ro = !editable;
 
   return (
@@ -41,7 +84,7 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
 
       <Section
         title="Labour"
-        subtitle="Date, name, start, finish, travel and total hours for each person."
+        subtitle="Date, name, start, finish, travel and total hours for each person. Travel can be hours (0.5) or text – write “inc” if it's already included in the times."
         id="labour"
         tone={errors.labour ? 'error' : undefined}
       >
@@ -53,10 +96,10 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
             <div className="row-card" key={r.id}>
               <span className="row-num">Labour {i + 1}</span>
               <Field label="Date" type="date" value={r.date} onChange={v => setRow('labour', r.id, { date: v })} readOnly={ro} className="c-date" />
-              <Field label="Name" value={r.name} onChange={v => setRow('labour', r.id, { name: v })} readOnly={ro} className="c-name" />
+              <WorkerField row={r} team={team} index={i} readOnly={ro} onChange={patch => setRow('labour', r.id, patch)} />
               <Field label="Start" type="time" value={r.start} onChange={v => setRow('labour', r.id, { start: v })} readOnly={ro} className="c-start" />
               <Field label="Finish" type="time" value={r.finish} onChange={v => setRow('labour', r.id, { finish: v })} readOnly={ro} className="c-finish" />
-              <Field label="Travel (hrs)" value={r.travel} inputMode="decimal" onChange={v => setRow('labour', r.id, { travel: v })} readOnly={ro} className="c-travel" />
+              <Field label="Travel" value={r.travel} onChange={v => setRow('labour', r.id, { travel: v })} readOnly={ro} className="c-travel" placeholder="e.g. 0.5 or (inc)" autoComplete="off" />
               <Field label="Total hrs" value={r.totalHours} inputMode="decimal" onChange={v => setRow('labour', r.id, { totalHours: v })} readOnly={ro} className="c-total" />
               {editable && (
                 <button type="button" className="row-remove" onClick={() => removeRow('labour', r.id)} aria-label={`Remove labour row ${i + 1}`}>
@@ -109,11 +152,44 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
         {editable && <Button icon="plus" onClick={() => addRow('materials', blankMaterial())}>Add material</Button>}
       </Section>
 
-      <Section title="Labour hours" subtitle="Hours to charge against each labour line (HR). Rates are applied by the office.">
+      <Section
+        title="Sundries"
+        subtitle="Flat charges (e.g. parking, call-out). Enter the dollar amount excluding GST – GST is added to the final total."
+      >
+        {job.sundries.length > 0 && (
+          <div className="rows rows-sundries">
+            <div className="rows-head" aria-hidden>
+              <span>Sundry</span><span>$ Amount</span><span />
+            </div>
+            {job.sundries.map((r, i) => (
+              <div className="row-card" key={r.id}>
+                <span className="row-num">Sundry {i + 1}</span>
+                <Field label="Sundry" value={r.description} onChange={v => setRow('sundries', r.id, { description: v })} readOnly={ro} className="c-desc" />
+                <Field label="$ Amount exc GST" value={r.amount} inputMode="decimal" onChange={v => setRow('sundries', r.id, { amount: sanitizeDecimal(v) })} readOnly={ro} className="c-amount" placeholder="0.00" />
+                {editable && (
+                  <button type="button" className="row-remove" onClick={() => removeRow('sundries', r.id)} aria-label={`Remove sundry ${i + 1}`}>
+                    <Icon name="trash" size={17} />
+                  </button>
+                )}
+              </div>
+            ))}
+            <p className="muted small">Sundries total: <strong>{formatCents(sundriesTotal) || '$0.00'}</strong></p>
+          </div>
+        )}
+        {!job.sundries.length && !editable && <p className="muted">No sundries.</p>}
+        {editable && <Button icon="plus" onClick={() => addRow('sundries', blankSundry())}>Add sundry</Button>}
+      </Section>
+
+      <Section
+        title="Labour hours"
+        subtitle={linked
+          ? 'Worked out from the labour rows above using each person’s role. You can still change them.'
+          : 'Hours to charge against each labour line (HR). Pick people from the team list above to fill these in automatically.'}
+      >
         <div className="form-grid form-grid-3">
           <Field label="LABOUR – Tradesman (HR)" value={job.hours.tradesman} inputMode="decimal" onChange={v => setHours('tradesman', v)} readOnly={ro} />
           <Field label="LABOUR – Senior Apprentice (HR)" value={job.hours.seniorApprentice} inputMode="decimal" onChange={v => setHours('seniorApprentice', v)} readOnly={ro} />
-          <Field label="LABOUR – Apprentice (HR)" value={job.hours.apprentice} inputMode="decimal" onChange={v => setHours('apprentice', v)} readOnly={ro} />
+          <Field label="LABOUR – Junior Apprentice (HR)" value={job.hours.apprentice} inputMode="decimal" onChange={v => setHours('apprentice', v)} readOnly={ro} />
         </div>
       </Section>
 

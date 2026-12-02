@@ -1,7 +1,8 @@
 import { CHECK_GROUPS, MEN_READINGS } from '../../data/checklist';
 import { DECLARATION_TEXT, DECLARATION_BOLD } from '../../data/declaration';
-import { checkProgress } from '../../lib/jobModel';
+import { checkProgress, shortName } from '../../lib/jobModel';
 import { formatDate, formatCents } from '../../lib/format';
+import { LABOUR_LINES } from '../../lib/pricing';
 import { Section } from '../../components/ui';
 import PrivateImage from '../../components/PrivateImage';
 
@@ -23,6 +24,7 @@ export default function JobSheetView({ job, totals }) {
     <div className="sheet-view">
       <Section title="Job details">
         <dl className="dl">
+          {totals?.invoiceNumber && <Item label="Invoice #">{totals.invoiceNumber}</Item>}
           <Item label="Meter #">{d.meterNumber}</Item>
           <Item label="Client name / Order #">{d.clientOrder}</Item>
           <Item label="Tradesman">{d.tradesperson}</Item>
@@ -39,7 +41,7 @@ export default function JobSheetView({ job, totals }) {
             <thead><tr><th>Date</th><th>Name</th><th>Start</th><th>Finish</th><th>Travel</th><th className="num">Total hrs</th></tr></thead>
             <tbody>
               {job.labour.length ? job.labour.map(l => (
-                <tr key={l.id}><td>{formatDate(l.date)}</td><td>{l.name}</td><td>{l.start}</td><td>{l.finish}</td><td>{l.travel}</td><td className="num">{l.totalHours}</td></tr>
+                <tr key={l.id}><td>{formatDate(l.date)}</td><td>{shortName(l.name)}</td><td>{l.start}</td><td>{l.finish}</td><td>{l.travel}</td><td className="num">{l.totalHours}</td></tr>
               )) : <tr><td colSpan={6} className="muted">No labour recorded</td></tr>}
             </tbody>
           </table>
@@ -54,23 +56,25 @@ export default function JobSheetView({ job, totals }) {
         <div className="table-scroll">
           <table className="table">
             <thead>
-              <tr><th>Qty.</th><th>Materials used</th><th>Supplier</th>{totals && <><th className="num">$ Cost</th><th className="num">$ Cost exc. GST</th></>}</tr>
+              <tr><th>Qty.</th><th>Materials used</th><th>Supplier</th>{totals && <><th className="num">$ Cost each exc. GST</th><th className="num">$ Total exc. GST</th></>}</tr>
             </thead>
             <tbody>
               {job.materials.map(m => (
                 <tr key={m.id}>
                   <td>{m.quantity}</td><td>{m.description}</td><td>{m.supplier}</td>
-                  {totals && <><td className="num">{formatCents(priceFor(m.id)?.costCents)}</td><td className="num">{formatCents(priceFor(m.id)?.exCents)}</td></>}
+                  {totals && <><td className="num">{formatCents(priceFor(m.id)?.unitCents)}</td><td className="num">{formatCents(priceFor(m.id)?.exCents)}</td></>}
                 </tr>
               ))}
               {!job.materials.length && <tr><td colSpan={totals ? 5 : 3} className="muted">No materials recorded</td></tr>}
-              {(totals?.labour || [
-                { key: 'tradesman', label: 'LABOUR - Tradesman' },
-                { key: 'seniorApprentice', label: 'LABOUR - Senior Apprentice' },
-                { key: 'apprentice', label: 'LABOUR - Apprentice' },
-              ]).map(l => (
+              {job.sundries.map(x => (
+                <tr key={x.id}>
+                  <td /><td>{x.description} <span className="muted small">(sundry)</span></td><td />
+                  {totals && <><td /><td className="num">{formatCents(totals.sundryLines.find(l => l.id === x.id)?.amountCents)}</td></>}
+                </tr>
+              ))}
+              {(totals?.labour || LABOUR_LINES).map(l => (
                 <tr className="row-charge" key={l.key}>
-                  <td>{job.hours[l.key] ? `${job.hours[l.key]} HR` : 'HR'}</td>
+                  <td>{Number(job.hours[l.key]) > 0 ? `${job.hours[l.key]} HR` : ''}</td>
                   <td>{l.label}</td><td />
                   {totals && <><td className="num">{l.rateCents != null ? `${formatCents(l.rateCents)}/hr` : ''}</td><td className="num">{formatCents(l.amountCents)}</td></>}
                 </tr>

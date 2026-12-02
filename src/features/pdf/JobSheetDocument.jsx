@@ -2,6 +2,8 @@ import { Document, Page, View, Text, Image, Svg, Path, StyleSheet, Font } from '
 import { CHECK_GROUPS, MEN_READINGS } from '../../data/checklist';
 import { DECLARATION_TEXT, DECLARATION_BOLD } from '../../data/declaration';
 import { formatDate, formatCents } from '../../lib/format';
+import { LABOUR_LINES } from '../../lib/pricing';
+import { shortName } from '../../lib/jobModel';
 
 const FONT_BASE = typeof window !== 'undefined' ? `${window.location.origin}/fonts` : '/fonts';
 Font.register({
@@ -29,6 +31,10 @@ const s = StyleSheet.create({
   sidebarStrong: { color: INK },
   sidebarSmall: { position: 'absolute', left: -306, top: 413, width: 700, transform: 'rotate(-90deg)', fontSize: 6.5, color: GREY, letterSpacing: 0.6, textAlign: 'center' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
+  brand: { flexDirection: 'row', alignItems: 'center' },
+  invoiceBox: { marginLeft: 12, borderWidth: 1, borderColor: INK, paddingHorizontal: 6, paddingVertical: 3, minWidth: 110 },
+  invoiceLabel: { fontSize: 6.5, color: GREY, letterSpacing: 0.8 },
+  invoiceValue: { fontSize: 10, fontWeight: 'bold', marginTop: 1 },
   jobMeta: { alignItems: 'flex-end' },
   jobMetaTitle: { fontSize: 11, fontWeight: 'bold', letterSpacing: 1.5 },
   jobMetaLine: { fontSize: 7.5, color: GREY, marginTop: 2 },
@@ -144,9 +150,11 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
   const r = job.checks.readings;
   const labourCols = 5;
   const labourBlocks = chunk(job.labour, labourCols);
-  const minMaterialRows = Math.max(10, job.materials.length);
-  const materialRows = [...job.materials, ...Array(minMaterialRows - job.materials.length).fill(null)];
+  const sundries = job.sundries || [];
+  const filled = job.materials.length + sundries.length;
+  const blankRows = Array(Math.max(0, 10 - filled)).fill(null);
   const price = id => totals?.materialLines.find(l => l.id === id);
+  const sundryPrice = id => totals?.sundryLines.find(l => l.id === id);
   const company = settings.company_name || 'Denham Electrical Pty Ltd';
   const licence = settings.licence_number || 'EC15143';
 
@@ -165,7 +173,15 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
         </View>
 
         <View style={s.header}>
-          <Logo />
+          <View style={s.brand}>
+            <Logo />
+            {totals?.invoiceNumber ? (
+              <View style={s.invoiceBox}>
+                <Text style={s.invoiceLabel}>INVOICE #</Text>
+                <Text style={s.invoiceValue}>{totals.invoiceNumber}</Text>
+              </View>
+            ) : null}
+          </View>
           <View style={s.jobMeta}>
             <Text style={s.jobMetaTitle}>JOB SHEET</Text>
             {job.jobNumber ? <Text style={s.jobMetaLine}>Job No. {job.jobNumber}</Text> : null}
@@ -191,7 +207,7 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
           <View style={s.labourTable} key={bi} wrap={false}>
             {[
               ['DATE', l => formatDate(l.date)],
-              ['NAME', l => l.name],
+              ['NAME', l => shortName(l.name)],
               ['START', l => l.start],
               ['FINISH', l => l.finish],
               ['TRAVEL', l => l.travel],
@@ -221,27 +237,39 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
             <Text style={[s.th, s.cQty]}>QTY.</Text>
             <Text style={[s.th, s.cDesc]}>MATERIALS USED</Text>
             <Text style={[s.th, s.cSup]}>SUPPLIER</Text>
-            <Text style={[s.th, s.cCost, { textAlign: 'center' }]}>$ COST</Text>
-            <Text style={[s.th, s.cEx, { textAlign: 'center', borderRightWidth: 0 }]}>$ COST EXC. GST</Text>
+            <Text style={[s.th, s.cCost, { textAlign: 'center' }]}>$ EACH EXC. GST</Text>
+            <Text style={[s.th, s.cEx, { textAlign: 'center', borderRightWidth: 0 }]}>$ TOTAL EXC. GST</Text>
           </View>
-          {materialRows.map((m, i) => (
-            <View style={s.tr} key={m?.id || `blank-${i}`} wrap={false}>
-              <Text style={[s.td, s.cQty]}>{m?.quantity || ''}</Text>
-              <Text style={[s.td, s.cDesc]}>{m?.description || ''}</Text>
-              <Text style={[s.td, s.cSup]}>{m?.supplier || ''}</Text>
-              <Text style={[s.td, s.cCost]}>{m && totals ? formatCents(price(m.id)?.costCents) : ''}</Text>
-              <Text style={[s.td, s.cEx, { borderRightWidth: 0 }]}>{m && totals ? formatCents(price(m.id)?.exCents) : ''}</Text>
+          {job.materials.map(m => (
+            <View style={s.tr} key={m.id} wrap={false}>
+              <Text style={[s.td, s.cQty]}>{m.quantity || ''}</Text>
+              <Text style={[s.td, s.cDesc]}>{m.description || ''}</Text>
+              <Text style={[s.td, s.cSup]}>{m.supplier || ''}</Text>
+              <Text style={[s.td, s.cCost]}>{totals ? formatCents(price(m.id)?.unitCents) : ''}</Text>
+              <Text style={[s.td, s.cEx, { borderRightWidth: 0 }]}>{totals ? formatCents(price(m.id)?.exCents) : ''}</Text>
             </View>
           ))}
-          {[
-            ['tradesman', 'LABOUR - Tradesman'],
-            ['seniorApprentice', 'LABOUR - Senior Apprentice'],
-            ['apprentice', 'LABOUR - Apprentice'],
-          ].map(([key, label], i) => {
+          {sundries.map(x => (
+            <View style={s.tr} key={x.id} wrap={false}>
+              <Text style={[s.td, s.cQty]} />
+              <Text style={[s.td, s.cDesc]}>{x.description || 'Sundry'} <Text style={{ color: GREY, fontSize: 7 }}>(sundry)</Text></Text>
+              <Text style={[s.td, s.cSup]} />
+              <Text style={[s.td, s.cCost]} />
+              <Text style={[s.td, s.cEx, { borderRightWidth: 0 }]}>{totals ? formatCents(sundryPrice(x.id)?.amountCents) : (x.amount ? formatCents(Math.round(Number(x.amount) * 100)) : '')}</Text>
+            </View>
+          ))}
+          {blankRows.map((_, i) => (
+            <View style={s.tr} key={`blank-${i}`} wrap={false}>
+              <Text style={[s.td, s.cQty]} /><Text style={[s.td, s.cDesc]} /><Text style={[s.td, s.cSup]} />
+              <Text style={[s.td, s.cCost]} /><Text style={[s.td, s.cEx, { borderRightWidth: 0 }]} />
+            </View>
+          ))}
+          {LABOUR_LINES.map(({ key, label }, i) => {
             const line = totals?.labour.find(l => l.key === key);
+            const used = Number(job.hours[key]) > 0;
             return (
               <View style={[s.tr, i === 2 && { borderBottomWidth: 0 }]} key={key} wrap={false}>
-                <Text style={[s.td, s.cQty, { fontWeight: 'bold' }]}>{job.hours[key] ? `${job.hours[key]} HR` : 'HR'}</Text>
+                <Text style={[s.td, s.cQty, { fontWeight: 'bold' }]}>{used ? `${job.hours[key]} HR` : ''}</Text>
                 <Text style={[s.td, s.cDesc, s.chargeLabel]}>{label}</Text>
                 <Text style={[s.td, s.cSup]} />
                 <Text style={[s.td, s.cCost]}>{line?.rateCents != null ? `${formatCents(line.rateCents)}/hr` : ''}</Text>

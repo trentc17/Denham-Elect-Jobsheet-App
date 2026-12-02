@@ -39,7 +39,7 @@ export default function SettingsPage() {
         apprentice_rate: n(rates.apprentice_rate),
         gst_rate: n(rates.gst_pct) / 100,
       });
-      toast.success('Standard rates saved.');
+      toast.success('Hourly rates saved.');
     } catch (e) { toast.error(friendlyError(e)); } finally { setBusy(''); }
   }
 
@@ -87,11 +87,11 @@ export default function SettingsPage() {
         );
       })()}
 
-      <Section title="Standard rates" subtitle="Used as the starting point when pricing a job. Only administrators can see these.">
+      <Section title="Hourly rates" subtitle="Filled in automatically when pricing every job (you can still change them on a job). Only administrators can see these.">
         <div className="form-grid form-grid-3">
           <Field label="Tradesman ($/hr ex GST)" value={rates.tradesman_rate} onChange={setR('tradesman_rate')} inputMode="decimal" />
           <Field label="Senior apprentice ($/hr ex GST)" value={rates.senior_apprentice_rate} onChange={setR('senior_apprentice_rate')} inputMode="decimal" />
-          <Field label="Apprentice ($/hr ex GST)" value={rates.apprentice_rate} onChange={setR('apprentice_rate')} inputMode="decimal" />
+          <Field label="Junior apprentice ($/hr ex GST)" value={rates.apprentice_rate} onChange={setR('apprentice_rate')} inputMode="decimal" />
           <Field label="GST (%)" value={rates.gst_pct} onChange={setR('gst_pct')} inputMode="decimal" />
         </div>
         <div className="toolbar end"><Button variant="primary" onClick={saveRates} loading={busy === 'rates'}>Save rates</Button></div>

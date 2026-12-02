@@ -8,7 +8,7 @@ import JobSheetView from '../job/JobSheetView';
 
 const TABLE_NAMES = {
   jobs: 'Job sheet', job_labour: 'Labour', job_materials: 'Materials', job_check_results: 'Installation check',
-  job_signatures: 'Signature', job_attachments: 'Attachment', job_pricing: 'Pricing', job_material_prices: 'Material price',
+  job_signatures: 'Signature', job_attachments: 'Attachment', job_pricing: 'Pricing', job_material_prices: 'Material price', job_sundries: 'Sundry',
 };
 const HIDDEN = new Set(['updated_at', 'updated_by', 'created_at', 'id', 'job_id', 'position', 'material_id']);
 

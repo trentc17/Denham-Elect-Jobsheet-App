@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { computeTotals, exGstFromInc } from '../lib/pricing';
+import { computeTotals, exGstFromInc, parseQuantity } from '../lib/pricing';
 import { toCents, formatCents, formatAUD, formatDate, parseNumber, sanitizeDecimal } from '../lib/format';
 import { computeHours } from '../features/job/rows';
-import { newJob, toSavePayload, validateForSubmit, normalizeJob, checkProgress } from '../lib/jobModel';
+import { newJob, toSavePayload, validateForSubmit, normalizeJob, checkProgress, hoursFromLabour, withAutoHours, shortName } from '../lib/jobModel';
 import { ALL_CHECK_ITEMS, TOTAL_CHECKS } from '../data/checklist';
 
 describe('money', () => {
@@ -31,22 +31,55 @@ describe('money', () => {
 describe('GST totals', () => {
   const job = {
     hours: { tradesman: '4.5', seniorApprentice: '', apprentice: '2' },
-    materials: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    materials: [{ id: 'a', quantity: '3' }, { id: 'b', quantity: '10m' }, { id: 'c', quantity: '' }, { id: 'd', quantity: '1' }],
   };
-  const pricing = { tradesman_rate: '110', senior_apprentice_rate: '80', apprentice_rate: '55', disposal_fee: '20', gst_rate: '0.1' };
+  const pricing = { tradesman_rate: '110', senior_apprentice_rate: '80', apprentice_rate: '55', disposal_fee: '20', gst_rate: '0.1', invoice_number: ' INV-7 ' };
 
-  it('adds labour and materials, then 10% GST (an old disposal_fee value is ignored)', () => {
+  it('prices materials per item ex GST × quantity, adds labour, then 10% GST', () => {
     const t = computeTotals({
       ...job, pricing,
-      materialPrices: { a: { cost: '55', cost_ex_gst: '' }, b: { cost: '', cost_ex_gst: '12.34' }, c: {} },
+      materialPrices: { a: { unit_cost_ex_gst: '12.50' }, b: { unit_cost_ex_gst: '1.99' }, c: { unit_cost_ex_gst: '40' }, d: {} },
     });
-    // labour: 4.5*110 = 495, 2*55 = 110 → 605; materials: 50 + 12.34 = 62.34
+    // materials: 3×12.50 = 37.50, 10×1.99 = 19.90, blank qty counts as 1 → 40 → 97.40
+    expect(t.materialLines.map(l => l.exCents)).toEqual([3750, 1990, 4000, null]);
+    expect(t.materialLines[0].unitCents).toBe(1250);
+    expect(t.materialsExCents).toBe(9740);
+    // labour: 4.5×110 = 495, 2×55 = 110 → 605
     expect(t.labourExCents).toBe(60500);
-    expect(t.materialsExCents).toBe(6234);
-    expect(t.totalExGstCents).toBe(66734);
-    expect(t.gstCents).toBe(6673);
-    expect(t.totalIncGstCents).toBe(73407);
-    expect(t.labour.find(l => l.key === 'seniorApprentice').amountCents).toBeNull();
+    expect(t.totalExGstCents).toBe(70240);
+    expect(t.gstCents).toBe(7024);
+    expect(t.totalIncGstCents).toBe(77264);
+    expect(t.invoiceNumber).toBe('INV-7');
+  });
+
+  it('leaves an unused labour line completely blank', () => {
+    const t = computeTotals({ ...job, pricing, materialPrices: {} });
+    const senior = t.labour.find(l => l.key === 'seniorApprentice');
+    expect(senior).toMatchObject({ hours: null, rateCents: null, amountCents: null });
+    expect(t.labour.find(l => l.key === 'apprentice').label).toBe('LABOUR - Junior Apprentice');
+  });
+
+  it('adds sundries (ex GST) to the total before GST is added', () => {
+    const t = computeTotals({ hours: {}, pricing, materials: [{ id: 'a', quantity: '2' }], materialPrices: { a: { unit_cost_ex_gst: '50' } },
+      sundries: [{ id: 's1', amount: '15' }, { id: 's2', amount: '4.50' }, { id: 's3', amount: '' }] });
+    expect(t.sundriesCents).toBe(1950);
+    expect(t.totalExGstCents).toBe(11950); // $100 materials + $19.50 sundries
+    expect(t.gstCents).toBe(1195);         // 10% of the whole $119.50
+    expect(t.totalIncGstCents).toBe(13145);
+  });
+
+  it('keeps line amounts saved before per-item pricing', () => {
+    const t = computeTotals({ hours: {}, pricing, materials: [{ id: 'a', quantity: '2' }, { id: 'b' }],
+      materialPrices: { a: { cost: '55' }, b: { cost_ex_gst: '12.34' } } });
+    expect(t.materialLines.map(l => l.exCents)).toEqual([5000, 1234]);
+  });
+
+  it('reads quantities from free text', () => {
+    expect(parseQuantity('3')).toBe(3);
+    expect(parseQuantity('2.5 m')).toBe(2.5);
+    expect(parseQuantity('x4')).toBe(4);
+    expect(parseQuantity('')).toBe(1);
+    expect(parseQuantity('1,000')).toBe(1000);
   });
 
   it('derives ex-GST from GST-inclusive cost', () => {
@@ -60,11 +93,51 @@ describe('GST totals', () => {
   });
 });
 
+describe('labour names', () => {
+  it('shows first name and last initial', () => {
+    expect(shortName('Sam Sparks')).toBe('Sam S.');
+    expect(shortName('  mary   jane watson ')).toBe('mary W.');
+    expect(shortName('Alex')).toBe('Alex');
+    expect(shortName('Sam S.')).toBe('Sam S.');
+    expect(shortName('')).toBe('');
+  });
+  it('pre-fills the first labour row with the short name', () => {
+    expect(newJob({ tradesperson: 'Sam Sparks' }).labour[0].name).toBe('Sam S.');
+  });
+});
+
+describe('labour hours by role', () => {
+  const team = [
+    { id: 'u1', full_name: 'Sam', trade_role: 'tradesman' },
+    { id: 'u2', full_name: 'Jo', trade_role: 'apprentice' },
+    { id: 'u3', full_name: 'Kim', trade_role: null },
+  ];
+  it('adds each linked person\'s hours to their role, leaving unused roles blank', () => {
+    const labour = [
+      { workerId: 'u1', totalHours: '5' }, { workerId: 'u1', totalHours: '2.5' },
+      { workerId: 'u2', totalHours: '4' }, { workerId: 'u3', totalHours: '3' }, { workerId: '', totalHours: '9' },
+    ];
+    expect(hoursFromLabour(labour, team)).toEqual({ tradesman: '7.5', seniorApprentice: '', apprentice: '4' });
+  });
+  it('leaves hours alone when nobody with a role is linked', () => {
+    const j = { labour: [{ workerId: '', totalHours: '3' }], hours: { tradesman: '3', seniorApprentice: '', apprentice: '' } };
+    expect(hoursFromLabour(j.labour, team)).toBeNull();
+    expect(withAutoHours(j, team)).toBe(j);
+  });
+});
+
 describe('labour hours', () => {
   it('computes finish - start + travel', () => {
     expect(computeHours('07:00', '11:30', '0.5')).toBe('5');
     expect(computeHours('22:00', '01:15', '')).toBe('3.25');
     expect(computeHours('07:00', '', '')).toBe('');
+  });
+  it('accepts travel as text, and doesn\'t add travel marked "inc"', () => {
+    expect(computeHours('07:00', '11:30', '1')).toBe('5.5');
+    expect(computeHours('07:00', '11:30', '0.5 hrs')).toBe('5');
+    expect(computeHours('07:00', '11:30', '(inc)')).toBe('4.5');
+    expect(computeHours('07:00', '11:30', '0.5 (inc)')).toBe('4.5');
+    expect(computeHours('07:00', '11:30', 'Inc.')).toBe('4.5');
   });
 });
 
@@ -83,13 +156,15 @@ describe('job model', () => {
     expect(p.materials).toHaveLength(0);
     expect(p.labour).toHaveLength(1); // has a name
     expect(p.photos.map(x => x.id)).toEqual(['p2']);
+    expect(p.sundries).toEqual([]);
     expect(p.signatures.denham.image).toBeNull();
   });
 
   it('flags missing required information before submit', () => {
     const j = newJob();
     const fields = validateForSubmit(j).map(i => i.field);
-    expect(fields).toEqual(expect.arrayContaining(['address', 'clientOrder', 'description', 'declaration', 'denhamSig', 'checks']));
+    expect(fields).toEqual(expect.arrayContaining(['address', 'clientOrder', 'description', 'declaration', 'checks']));
+    expect(fields).not.toContain('denhamSig'); // the Denham signature is optional
     const blocking = validateForSubmit(j).filter(i => !i.warning).map(i => i.field);
     expect(blocking).not.toContain('checks');
     expect(blocking).not.toContain('clientSig');

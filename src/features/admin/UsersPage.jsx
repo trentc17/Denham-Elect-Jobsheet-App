@@ -6,6 +6,7 @@ import { Section, Button, Field, Spinner, Modal, Notice } from '../../components
 import Icon from '../../components/Icon';
 import { useToast } from '../../components/Toast';
 import { formatDate } from '../../lib/format';
+import { TRADE_ROLES } from '../../lib/jobModel';
 
 export default function UsersPage() {
   const { user } = useAuth();
@@ -81,6 +82,16 @@ export default function UsersPage() {
                     <option value="electrician">Electrician</option>
                     <option value="admin">Administrator</option>
                   </select>
+                  <select
+                    value={p.trade_role || ''}
+                    aria-label={`Job role for ${p.email}`}
+                    title="Job role – sets which labour line their hours go on"
+                    disabled={busy === p.id}
+                    onChange={e => change(p, { trade_role: e.target.value || null }, `Job role updated for ${p.full_name || p.email}.`)}
+                  >
+                    <option value="">No job role</option>
+                    {TRADE_ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+                  </select>
                   <Button size="sm" variant={p.active ? 'ghost' : 'secondary'} disabled={busy === p.id || p.id === user.id}
                     onClick={() => change(p, { active: !p.active }, p.active ? 'Account deactivated.' : 'Account reactivated.')}>
                     {p.active ? 'Deactivate' : 'Reactivate'}
@@ -95,7 +106,7 @@ export default function UsersPage() {
           </ul>
         )}
       </Section>
-      <p className="muted small">Deactivated users can't sign in to see or change any job. Their past jobs stay in the history.</p>
+      <p className="muted small">The <strong>job role</strong> (Tradesman, Senior Apprentice, Junior Apprentice) decides which labour line a person's hours are added to when they're picked on a job sheet. Deactivated users can't sign in to see or change any job. Their past jobs stay in the history.</p>
 
       <Modal open={inviting} title="Invite a user" onClose={() => setInviting(false)}
         footer={<>

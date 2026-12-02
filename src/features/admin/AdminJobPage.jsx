@@ -64,13 +64,15 @@ export default function AdminJobPage() {
       tradesman_rate: def.tradesman_rate, senior_apprentice_rate: def.senior_apprentice_rate,
       apprentice_rate: def.apprentice_rate, gst_rate: def.gst_rate,
     };
+    // Any rate not set on this job comes from Settings → Hourly rates automatically.
+    const rate = k => str(base[k] ?? def[k]);
     setPricingState({
-      tradesman_rate: str(base.tradesman_rate), senior_apprentice_rate: str(base.senior_apprentice_rate),
-      apprentice_rate: str(base.apprentice_rate),
-      gst_rate: str(base.gst_rate ?? 0.1), notes: p?.notes || '', saved: !!p,
+      tradesman_rate: rate('tradesman_rate'), senior_apprentice_rate: rate('senior_apprentice_rate'),
+      apprentice_rate: rate('apprentice_rate'),
+      gst_rate: str(base.gst_rate ?? 0.1), notes: p?.notes || '', invoice_number: p?.invoice_number || '', saved: !!p,
     });
     const m = {};
-    for (const [id, row] of Object.entries(mp)) m[id] = { cost: str(row.cost), cost_ex_gst: str(row.cost_ex_gst) };
+    for (const [id, row] of Object.entries(mp)) m[id] = { unit_cost_ex_gst: str(row.unit_cost_ex_gst), cost: str(row.cost), cost_ex_gst: str(row.cost_ex_gst) };
     setMaterialPricesState(m);
     setPricingDirty(false);
   }, [jobId]);
@@ -93,7 +95,7 @@ export default function AdminJobPage() {
   }, [job?.status, job?.id, reload]);
 
   const totals = useMemo(
-    () => (job && pricing ? computeTotals({ hours: job.hours, pricing, materials: job.materials, materialPrices }) : null),
+    () => (job && pricing ? computeTotals({ hours: job.hours, pricing, materials: job.materials, materialPrices, sundries: job.sundries }) : null),
     [job, pricing, materialPrices],
   );
   const issues = useMemo(() => (job ? validateForSubmit(job) : []), [job]);

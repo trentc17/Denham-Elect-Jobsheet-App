@@ -67,7 +67,7 @@ export default function StepReview({ job, update, editable, issues, onGoto, sett
         <div className="sign-grid">
           {[['denham', 'Denham to sign'], ['client', 'Client to sign']].map(([party, label]) => (
             <div className="sign-card" key={party}>
-              <h4>{label}</h4>
+              <h4>{label}{party === 'denham' && <span className="muted small"> (optional)</span>}</h4>
               <SignatureField
                 label={`${label} – signed`}
                 value={job.signatures[party].image}
