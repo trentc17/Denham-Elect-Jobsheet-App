@@ -420,3 +420,7 @@ enabled = true
 # the gateway's legacy-secret JWT check is off. It rejects tokens signed with
 # the newer JWT signing keys.
 verify_jwt = false
+
+[functions.push-notify]
+# Checks the caller itself (see supabase/functions/push-notify).
+verify_jwt = false

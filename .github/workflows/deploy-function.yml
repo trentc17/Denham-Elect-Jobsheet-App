@@ -1,7 +1,8 @@
-name: Deploy invite function
+name: Deploy edge functions
 
-# Deploys supabase/functions/admin-users to the live Supabase project under the
-# exact name the app calls ("admin-users").
+# Deploys every function in supabase/functions (admin-users: inviting users;
+# push-notify: phone notifications) to the live Supabase project under the
+# exact names the app calls.
 #
 # One-time setup: create a Supabase personal access token (supabase.com →
 # Account → Access Tokens) and add it to this repository as the Actions secret
@@ -39,5 +40,5 @@ jobs:
       - run: npm ci
       # The function checks for a signed-in, active administrator itself, so the
       # gateway's legacy JWT check is turned off (it rejects newer signing keys).
-      - name: Deploy admin-users
-        run: npx supabase functions deploy admin-users --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
+      - name: Deploy functions
+        run: npx supabase functions deploy --project-ref "$PROJECT_REF" --no-verify-jwt --use-api

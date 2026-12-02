@@ -101,7 +101,12 @@ export async function submitJob(job, pdfBlob) {
     pdfPath = `${job.id}/submitted/v${(job.submissionVersion || 0) + 1}-${Date.now()}.pdf`;
     await uploadFile(pdfPath, pdfBlob, 'application/pdf');
   }
-  return unwrap(await supabase.rpc('submit_job', { p_job_id: job.id, p_pdf_path: pdfPath }));
+  const res = unwrap(await supabase.rpc('submit_job', { p_job_id: job.id, p_pdf_path: pdfPath }));
+  // Let the office know (phone notification). Never holds up or fails a submission.
+  if (!res.alreadySubmitted) {
+    supabase.functions.invoke('push-notify', { body: { action: 'submitted', job_id: job.id } }).catch(() => {});
+  }
+  return res;
 }
 
 export async function getReviews(jobId) {

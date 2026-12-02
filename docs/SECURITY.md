@@ -28,6 +28,7 @@ All permissions are enforced **in the database** (Postgres Row Level Security, c
 - **Private files.** The `job-files` bucket is private; each file sits under its job's id and the same job rules decide who can read or write it. Only administrators can write approved PDFs. Files are shown through short-lived signed links.
 - **Accounts.** Sign-up is invite-only. Deactivating a user removes their access straight away. The last active administrator can't be removed. Users can't change their own role.
 - **Keys.** The publishable key in the app is meant to be public; it grants nothing on its own. The secret (service-role) key exists only inside the `admin-users` edge function on Supabase's servers.
+- **Notifications.** Each device's push subscription is visible only to its owner. Only the electrician who submitted a job can trigger its notification, only active administrators receive them, and the signing keys are generated on the server and never leave it (`push_vapid` is server-only).
 - **Browser hardening.** Production responses carry a strict Content-Security-Policy, HSTS, `X-Frame-Options: DENY`, `nosniff` and a restrictive Permissions-Policy (`vercel.json` / `netlify.toml`).
 
 ## Tests
