@@ -17,7 +17,8 @@ export function exGstFromInc(incCents, gstRate = DEFAULT_GST_RATE) {
 /**
  * Work out every line and total of the job sheet, in whole cents.
  * hours:  { tradesman, seniorApprentice, apprentice }  (text or numbers)
- * pricing: { tradesman_rate, senior_apprentice_rate, apprentice_rate, disposal_fee, gst_rate }
+ * pricing: { tradesman_rate, senior_apprentice_rate, apprentice_rate, gst_rate }
+ * (Disposal / recycling is charged as a material line, not a separate fee.)
  * materials: [{ id }], materialPrices: { [id]: { cost, cost_ex_gst } }
  */
 export function computeTotals({ hours = {}, pricing = {}, materials = [], materialPrices = {} }) {
@@ -40,9 +41,8 @@ export function computeTotals({ hours = {}, pricing = {}, materials = [], materi
 
   const materialsEx = materialLines.reduce((s, l) => s + (l.exCents ?? 0), 0);
   const labourEx = labour.reduce((s, l) => s + (l.amountCents ?? 0), 0);
-  const disposalCents = toCents(pricing.disposal_fee) ?? 0;
 
-  const totalExGst = materialsEx + labourEx + disposalCents;
+  const totalExGst = materialsEx + labourEx;
   const gst = Math.round(totalExGst * gstRate);
   return {
     gstRate,
@@ -50,7 +50,6 @@ export function computeTotals({ hours = {}, pricing = {}, materials = [], materi
     materialLines,
     materialsExCents: materialsEx,
     labourExCents: labourEx,
-    disposalCents,
     totalExGstCents: totalExGst,
     gstCents: gst,
     totalIncGstCents: totalExGst + gst,

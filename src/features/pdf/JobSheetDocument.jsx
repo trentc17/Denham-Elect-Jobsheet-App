@@ -233,13 +233,6 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
               <Text style={[s.td, s.cEx, { borderRightWidth: 0 }]}>{m && totals ? formatCents(price(m.id)?.exCents) : ''}</Text>
             </View>
           ))}
-          <View style={s.tr} wrap={false}>
-            <Text style={[s.td, s.cQty]} />
-            <Text style={[s.td, s.cDesc, s.chargeLabel]}>Recycle / disposal Fee</Text>
-            <Text style={[s.td, s.cSup]} />
-            <Text style={[s.td, s.cCost]} />
-            <Text style={[s.td, s.cEx, { borderRightWidth: 0 }]}>{totals?.disposalCents ? formatCents(totals.disposalCents) : ''}</Text>
-          </View>
           {[
             ['tradesman', 'LABOUR - Tradesman'],
             ['seniorApprentice', 'LABOUR - Senior Apprentice'],

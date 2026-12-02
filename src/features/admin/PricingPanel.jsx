@@ -33,16 +33,10 @@ export default function PricingPanel({ job, pricing, setPricing, materialPrices,
               </div>
             );
           })}
-          <div className="price-row">
-            <span className="price-label">Recycle / disposal Fee</span>
-            <span />
-            <Field label="Disposal fee" className="sr-label" value={pricing.disposal_fee ?? ''} inputMode="decimal" onChange={v => setP('disposal_fee', v)} readOnly={readOnly} placeholder="0.00" />
-            <span className="num">{formatCents(totals.disposalCents) || '—'}</span>
-          </div>
         </div>
       </Section>
 
-      <Section title="Materials" subtitle="Enter the cost including GST; the ex-GST amount is worked out automatically unless you enter it.">
+      <Section title="Materials" subtitle="Enter the cost including GST; the ex-GST amount is worked out automatically unless you enter it. Charge any disposal or recycling as a material line (add it on the Correct tab if the electrician hasn't).">
         {job.materials.length === 0 ? <p className="muted">No materials on this job.</p> : (
           <div className="price-table price-materials">
             <div className="price-head"><span>Qty.</span><span>Materials used</span><span>Supplier</span><span>$ Cost (inc GST)</span><span>$ Cost exc. GST</span></div>
@@ -70,7 +64,6 @@ export default function PricingPanel({ job, pricing, setPricing, materialPrices,
           <dl className="totals">
             <div><dt>Materials (ex GST)</dt><dd>{formatCents(totals.materialsExCents)}</dd></div>
             <div><dt>Labour (ex GST)</dt><dd>{formatCents(totals.labourExCents)}</dd></div>
-            <div><dt>Disposal fee</dt><dd>{formatCents(totals.disposalCents)}</dd></div>
             <div className="sep"><dt>Total exc GST</dt><dd>{formatCents(totals.totalExGstCents)}</dd></div>
             <div><dt>GST</dt><dd>{formatCents(totals.gstCents)}</dd></div>
             <div className="grand"><dt>Total inc GST</dt><dd>{formatCents(totals.totalIncGstCents)}</dd></div>

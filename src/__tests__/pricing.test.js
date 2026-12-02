@@ -35,17 +35,17 @@ describe('GST totals', () => {
   };
   const pricing = { tradesman_rate: '110', senior_apprentice_rate: '80', apprentice_rate: '55', disposal_fee: '20', gst_rate: '0.1' };
 
-  it('adds labour, materials and disposal, then 10% GST', () => {
+  it('adds labour and materials, then 10% GST (an old disposal_fee value is ignored)', () => {
     const t = computeTotals({
       ...job, pricing,
       materialPrices: { a: { cost: '55', cost_ex_gst: '' }, b: { cost: '', cost_ex_gst: '12.34' }, c: {} },
     });
-    // labour: 4.5*110 = 495, 2*55 = 110 → 605; materials: 50 + 12.34 = 62.34; disposal 20
+    // labour: 4.5*110 = 495, 2*55 = 110 → 605; materials: 50 + 12.34 = 62.34
     expect(t.labourExCents).toBe(60500);
     expect(t.materialsExCents).toBe(6234);
-    expect(t.totalExGstCents).toBe(68734);
-    expect(t.gstCents).toBe(6873);
-    expect(t.totalIncGstCents).toBe(75607);
+    expect(t.totalExGstCents).toBe(66734);
+    expect(t.gstCents).toBe(6673);
+    expect(t.totalIncGstCents).toBe(73407);
     expect(t.labour.find(l => l.key === 'seniorApprentice').amountCents).toBeNull();
   });
 

@@ -64,7 +64,6 @@ export default function JobSheetView({ job, totals }) {
                 </tr>
               ))}
               {!job.materials.length && <tr><td colSpan={totals ? 5 : 3} className="muted">No materials recorded</td></tr>}
-              <tr className="row-charge"><td /><td>Recycle / disposal Fee</td><td />{totals && <><td /><td className="num">{totals.disposalCents ? formatCents(totals.disposalCents) : ''}</td></>}</tr>
               {(totals?.labour || [
                 { key: 'tradesman', label: 'LABOUR - Tradesman' },
                 { key: 'seniorApprentice', label: 'LABOUR - Senior Apprentice' },

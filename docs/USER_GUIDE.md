@@ -21,7 +21,7 @@ After submitting, the job is locked. If the office needs a change it appears und
 **Reviewing a job** – opening a new submission moves it to *Awaiting review*.
 - *Job sheet* – the complete sheet and test results.
 - *Correct* – fix anything the electrician entered. Every change is recorded; the original submission is always kept.
-- *Pricing* – **Apply standard rates**, enter material costs (inc GST; ex GST is worked out unless you type it), disposal fee, then **Save pricing**. GST and totals are calculated automatically.
+- *Pricing* – **Apply standard rates**, enter material costs (inc GST; ex GST is worked out unless you type it), then **Save pricing**. Disposal or recycling is charged as a material line (add one on the *Correct* tab if needed). GST and totals are calculated automatically.
 - *History* – timeline, every submitted version, and the full change log.
 
 **Return to electrician** with a comment, or **Approve** – this creates the final priced PDF and stores it against the job. **Mark completed** once invoiced. *Regenerate final PDF* creates a new approved version after a pricing correction (older versions are kept).

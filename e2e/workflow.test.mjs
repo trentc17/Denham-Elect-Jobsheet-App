@@ -198,11 +198,10 @@ test('administrator reviews, corrects, prices and returns the job', async () => 
   // Pricing
   await a.getByRole('tab', { name: /Pricing/ }).click();
   await a.getByRole('button', { name: 'Apply standard rates' }).click();
-  await a.getByLabel('Disposal fee').fill('25');
   await a.getByLabel('Cost for RCBO 20A 30mA').fill('220');
   await a.getByLabel('Cost exc GST for 2.5mm TPS cable').fill('30');
-  // labour 5*110 + 2*60 = 670; materials 200 + 30 = 230; disposal 25 → 925 ex; GST 92.50; 1,017.50
-  await a.getByText('$1,017.50').first().waitFor();
+  // labour 5*110 + 2*60 = 670; materials 200 + 30 = 230 → 900 ex; GST 90.00; 990.00
+  await a.getByText('$990.00').first().waitFor();
   await a.getByRole('button', { name: 'Save pricing' }).click();
   await a.getByText('Pricing saved.').waitFor();
   await shot(a, '06-admin-pricing');
@@ -269,7 +268,7 @@ test('administrator approves, the priced PDF is stored, and the job is completed
   writeFileSync(out, buf);
   if (SHOTS) writeFileSync(`${SHOTS}/approved.pdf`, buf);
   const text = execFileSync('pdftotext', ['-layout', out, '-']).toString();
-  for (const expected of ['Compulsory Installation Check and Test Sheet', 'M-778900', '$1,017.50', '$92.50', 'RCBO 20A 30mA', 'Pat Client', '0.5Ω']) {
+  for (const expected of ['Compulsory Installation Check and Test Sheet', 'M-778900', '$990.00', '$90.00', 'RCBO 20A 30mA', 'Pat Client', '0.5Ω']) {
     assert.ok(text.includes(expected), `approved PDF contains "${expected}"`);
   }
   const pages = execFileSync('pdfinfo', [out]).toString().match(/Pages:\s+(\d+)/)[1];
