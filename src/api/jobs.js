@@ -26,6 +26,23 @@ export async function deleteDraft(id) {
   if (!rows.length) throw new Error('Only drafts can be deleted.');
 }
 
+const TEAM_CACHE = 'denham-team';
+
+/** Active team members with their trade roles (for the labour picker). Cached for offline use. */
+export async function listTeam() {
+  try {
+    const team = unwrap(await supabase.rpc('team_members'));
+    try { localStorage.setItem(TEAM_CACHE, JSON.stringify(team)); } catch { /* storage unavailable */ }
+    return team;
+  } catch (e) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(TEAM_CACHE) || 'null');
+      if (Array.isArray(cached)) return cached;
+    } catch { /* storage unavailable */ }
+    throw e;
+  }
+}
+
 export async function getAppSettings() {
   const { data } = await supabase.from('app_settings').select('*').maybeSingle();
   return data || { company_name: 'Denham Electrical Pty Ltd', licence_number: 'EC15143', abn: '', terms_text: '' };

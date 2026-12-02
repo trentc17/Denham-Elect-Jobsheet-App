@@ -102,15 +102,24 @@ export async function saveJobPricing(jobId, pricing, materialPrices, totals, mat
     total_ex_gst: totals.totalExGstCents / 100,
     gst: totals.gstCents / 100,
     total_inc_gst: totals.totalIncGstCents / 100,
+    sundries_total: totals.sundriesCents / 100,
+    invoice_number: String(pricing.invoice_number || '').trim(),
     notes: pricing.notes || '',
   };
   unwrap(await supabase.from('job_pricing').upsert(row));
-  const rows = materialIds.map(id => ({
-    material_id: id,
-    job_id: jobId,
-    cost: num(materialPrices[id]?.cost),
-    cost_ex_gst: num(materialPrices[id]?.cost_ex_gst),
-  }));
+  // Per-item cost (ex GST) is what the office enters; the line total is stored
+  // alongside it for reporting. The old inc-GST "cost" column is no longer used.
+  const rows = materialIds.map(id => {
+    const line = totals.materialLines.find(l => l.id === id);
+    const unit = num(materialPrices[id]?.unit_cost_ex_gst);
+    return {
+      material_id: id,
+      job_id: jobId,
+      unit_cost_ex_gst: unit,
+      cost: unit === null ? num(materialPrices[id]?.cost) : null,
+      cost_ex_gst: line?.exCents != null ? line.exCents / 100 : null,
+    };
+  });
   if (rows.length) unwrap(await supabase.from('job_material_prices').upsert(rows));
 }
 

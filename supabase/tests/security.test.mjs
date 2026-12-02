@@ -333,3 +333,57 @@ test('free plan support: keep-alive, storage usage and freeing space', async () 
   const { data: row } = await Ad.from('jobs').select('files_removed_at').eq('id', jobA).single();
   assert.ok(row.files_removed_at);
 });
+
+test('job roles, team list, labour links, sundries and invoice number', async () => {
+  const A = users.elecA.client, B = users.elecB.client, Ad = users.admin.client;
+
+  // Only administrators set job roles.
+  const own = await A.from('profiles').update({ trade_role: 'tradesman' }).eq('id', users.elecA.id);
+  assert.ok(own.error, 'electrician cannot set their own job role');
+  const bad = await Ad.from('profiles').update({ trade_role: 'boss' }).eq('id', users.elecA.id);
+  assert.ok(bad.error, 'only known job roles are allowed');
+  assert.ifError((await Ad.from('profiles').update({ trade_role: 'tradesman' }).eq('id', users.elecA.id)).error);
+  assert.ifError((await Ad.from('profiles').update({ trade_role: 'apprentice' }).eq('id', users.elecB.id)).error);
+
+  // Electricians see the team's names and roles (nothing else) through team_members().
+  const { data: team, error: te } = await A.rpc('team_members');
+  assert.ifError(te);
+  const b = team.find(t => t.id === users.elecB.id);
+  assert.equal(b.trade_role, 'apprentice');
+  assert.deepEqual(Object.keys(b).sort(), ['full_name', 'id', 'trade_role']);
+  const anon = createClient(URL, ANON, { auth: { persistSession: false } });
+  const { data: anonTeam } = await anon.rpc('team_members');
+  assert.ok(!anonTeam?.length, 'anonymous visitors get no team list');
+
+  // A job with a co-worker linked on a labour row, and sundries.
+  const id = randomUUID();
+  const labourB = { id: randomUUID(), date: '2026-12-03', name: 'Test elecB', workerId: users.elecB.id, start: '07:00', finish: '12:00', travel: '(inc)', totalHours: '5' };
+  const job = sampleJob(id, {
+    labour: [{ id: randomUUID(), date: '2026-12-03', name: 'Test elecA', workerId: users.elecA.id, start: '07:00', finish: '12:00', travel: '0.5', totalHours: '5.5' }, labourB],
+    sundries: [{ id: randomUUID(), description: 'Parking', amount: '12.50' }, { id: randomUUID(), description: 'Call-out', amount: '60' }],
+  });
+  assert.ifError((await A.rpc('save_job', { p_job: job })).error);
+  const { data: saved } = await A.rpc('get_job', { p_job_id: id });
+  assert.equal(saved.labour[1].workerId, users.elecB.id, 'co-worker link saved');
+  assert.equal(saved.labour[1].travel, '(inc)', 'travel kept as typed');
+  assert.deepEqual(saved.sundries.map(s => [s.description, s.amount]), [['Parking', '12.5'], ['Call-out', '60']]);
+
+  // Other electricians can't see or add sundries on the job.
+  const { data: peek } = await B.from('job_sundries').select('*').eq('job_id', id);
+  assert.equal(peek.length, 0);
+  const sneak = await B.from('job_sundries').insert({ job_id: id, description: 'x', amount: 1 });
+  assert.ok(sneak.error);
+
+  // Removing a sundry on save deletes it.
+  assert.ifError((await A.rpc('save_job', { p_job: { ...job, sundries: job.sundries.slice(0, 1) } })).error);
+  const { data: again } = await A.rpc('get_job', { p_job_id: id });
+  assert.equal(again.sundries.length, 1);
+
+  // Invoice number and per-item material costs are administrator-only.
+  const pr = await Ad.from('job_pricing').upsert({ job_id: id, invoice_number: 'INV-55', sundries_total: 12.5, gst_rate: 0.1 });
+  assert.ifError(pr.error);
+  const mp = await Ad.from('job_material_prices').upsert({ material_id: job.materials[0].id, job_id: id, unit_cost_ex_gst: 19.95 });
+  assert.ifError(mp.error);
+  const { data: hidden } = await A.from('job_pricing').select('invoice_number').eq('job_id', id);
+  assert.equal(hidden.length, 0, 'electrician cannot read the invoice number');
+});

@@ -19,7 +19,7 @@ export function NewJobRedirect() {
   const { profile } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
-    const job = newJob({ tradesperson: profile?.full_name || '' });
+    const job = newJob({ tradesperson: profile?.full_name || '', workerId: profile?.id || '' });
     navigate(`/jobs/${job.id}`, { replace: true, state: { initialJob: job } });
   }, [navigate, profile]);
   return <Spinner label="Starting a new job…" />;

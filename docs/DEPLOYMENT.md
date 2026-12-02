@@ -29,7 +29,7 @@ Before changing anything: *Database → Backups* (Pro) or run `./scripts/backup.
 
 ## 3. Create the database tables and security rules
 
-The database changes are in `supabase/migrations/` (five files, run in name order). They are safe to run on the current project: the prototype's `jobs` table is kept, renamed to `jobs_legacy`, and can be imported later from the app.
+The database changes are in `supabase/migrations/` (six files, run in name order). They are safe to run on the current project: the prototype's `jobs` table is kept, renamed to `jobs_legacy`, and can be imported later from the app.
 
 **Option A – terminal (recommended)**
 
@@ -105,7 +105,8 @@ From now on, invite everyone else from inside the app (*Users → Invite user*).
 
 ## 9. Set up the app (in the app, as administrator)
 
-- *Settings → Standard rates*: tradesman, senior apprentice and apprentice hourly rates and GST. Disposal or recycling is charged as a material line on each job, not a set fee.
+- *Settings → Hourly rates*: tradesman, senior apprentice and junior apprentice hourly rates and GST (used automatically on every job). Disposal or recycling is charged as a material line on each job, not a set fee.
+- *Users*: give each person a job role so their labour hours land on the right line.
 - *Settings → Company details*: confirm company name and licence number, add your **ABN**, and paste your **Terms and Conditions of Trade** (shown to clients before signing and printed on the PDF).
 - *Settings → Earlier version → Import earlier jobs* to bring across jobs saved in the prototype.
 - *Users → Invite user* for each electrician.

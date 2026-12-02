@@ -10,8 +10,8 @@ const sb = createClient(URL, SERVICE, { auth: { persistSession: false } });
 
 export const DEMO = {
   admin: { email: 'office@denham.test', password: 'Office-pass-123', full_name: 'Office Admin', role: 'admin' },
-  sparky: { email: 'sam@denham.test', password: 'Sparky-pass-123', full_name: 'Sam Sparks', role: 'electrician' },
-  sparky2: { email: 'alex@denham.test', password: 'Sparky-pass-123', full_name: 'Alex Volt', role: 'electrician' },
+  sparky: { email: 'sam@denham.test', password: 'Sparky-pass-123', full_name: 'Sam Sparks', role: 'electrician', trade_role: 'tradesman' },
+  sparky2: { email: 'alex@denham.test', password: 'Sparky-pass-123', full_name: 'Alex Volt', role: 'electrician', trade_role: 'apprentice' },
 };
 
 export async function seed() {
@@ -25,7 +25,7 @@ export async function seed() {
       if (error) throw error;
       user = data.user;
     }
-    const { error } = await sb.from('profiles').update({ role: u.role, full_name: u.full_name, active: true }).eq('id', user.id);
+    const { error } = await sb.from('profiles').update({ role: u.role, full_name: u.full_name, active: true, trade_role: u.trade_role || null }).eq('id', user.id);
     if (error) throw error;
   }
   await sb.from('pricing_settings').update({ tradesman_rate: 110, senior_apprentice_rate: 85, apprentice_rate: 60 }).eq('id', true);
