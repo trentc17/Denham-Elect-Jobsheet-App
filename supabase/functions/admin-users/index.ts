@@ -15,23 +15,50 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 const URL_BASE = Deno.env.get('SUPABASE_URL')!;
-const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const serviceHeaders = {
+
+// Server key. Projects on Supabase's newer API keys get them as JSON in
+// SUPABASE_SECRET_KEYS ({"default": "sb_secret_..."}); older projects have the
+// legacy JWT in SUPABASE_SERVICE_ROLE_KEY. Prefer the new key when present,
+// because the legacy one stops working once legacy keys are disabled.
+function serverKey(): string {
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}') as Record<string, string>;
+    const k = keys.default ?? Object.values(keys)[0];
+    if (k) return k;
+  } catch { /* not set or not JSON */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+}
+const SERVICE_KEY = serverKey();
+// New secret keys (sb_secret_...) go in the apikey header only; legacy JWT keys
+// are also sent as the bearer token.
+const isJwt = SERVICE_KEY.startsWith('eyJ');
+const serviceHeaders: Record<string, string> = {
   apikey: SERVICE_KEY,
-  Authorization: `Bearer ${SERVICE_KEY}`,
+  ...(isJwt ? { Authorization: `Bearer ${SERVICE_KEY}` } : {}),
   'Content-Type': 'application/json',
 };
 
-async function callerProfile(token: string) {
+type Caller = { profile: { role: string; active: boolean } } | { error: string; status: number };
+
+async function callerProfile(token: string): Promise<Caller> {
   const userRes = await fetch(`${URL_BASE}/auth/v1/user`, {
     headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}` },
   });
-  if (!userRes.ok) return null;
+  if (!userRes.ok) {
+    console.error('auth/v1/user failed', userRes.status, await userRes.text());
+    return userRes.status === 401 || userRes.status === 403
+      ? { error: `Your sign-in couldn't be verified (${userRes.status}). Sign out and back in, then try again.`, status: 401 }
+      : { error: `Couldn't check your sign-in (${userRes.status}).`, status: 502 };
+  }
   const user = await userRes.json();
   const profRes = await fetch(`${URL_BASE}/rest/v1/profiles?id=eq.${user.id}&select=role,active`, { headers: serviceHeaders });
-  if (!profRes.ok) return null;
+  if (!profRes.ok) {
+    console.error('profiles lookup failed', profRes.status, await profRes.text());
+    return { error: `The invite function couldn't read user profiles (${profRes.status}). Its server key may be invalid.`, status: 500 };
+  }
   const [profile] = await profRes.json();
-  return profile ?? null;
+  if (!profile) return { error: 'Your account has no profile, so administrator access can\'t be confirmed.', status: 403 };
+  return { profile };
 }
 
 Deno.serve(async req => {
@@ -41,8 +68,10 @@ Deno.serve(async req => {
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
   if (!token) return json({ error: 'Not signed in' }, 401);
 
-  const profile = await callerProfile(token);
-  if (!profile) return json({ error: 'Not signed in' }, 401);
+  if (!SERVICE_KEY) return json({ error: 'The invite function has no server key configured.' }, 500);
+  const caller = await callerProfile(token);
+  if ('error' in caller) return json({ error: caller.error }, caller.status);
+  const { profile } = caller;
   if (profile.role !== 'admin' || !profile.active) return json({ error: 'Administrator access required' }, 403);
 
   let body: { action?: string; email?: string; full_name?: string; role?: string; redirect_to?: string };
