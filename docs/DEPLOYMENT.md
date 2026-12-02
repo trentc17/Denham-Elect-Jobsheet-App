@@ -65,7 +65,9 @@ Inviting users needs the Supabase secret key, so it runs on Supabase's servers, 
 npx supabase functions deploy admin-users --project-ref kbpoxtqgpxhupmgcqesa --no-verify-jwt
 ```
 
-**Or from the dashboard (no terminal needed):** *Edge Functions → Deploy a new function → Via Editor*, name it exactly `admin-users`, paste the contents of `supabase/functions/admin-users/index.ts`, and deploy. Then open the function's *Details* and turn **off** *Verify JWT with legacy secret* — the function checks for a signed-in administrator itself, and the gateway check rejects sign-ins on projects using the newer JWT signing keys.
+**Or from GitHub (no terminal needed):** create a Supabase personal access token (*supabase.com → Account → Access Tokens*), add it to the repository as the Actions secret `SUPABASE_ACCESS_TOKEN`, then *Actions → Deploy invite function → Run workflow*.
+
+**Or from the dashboard (no terminal needed):** *Edge Functions → Deploy a new function → Via Editor*, name it exactly `admin-users` (set the name *before* deploying – the editor picks a random name otherwise, and it can't be renamed), paste the contents of `supabase/functions/admin-users/index.ts`, and deploy. Then open the function's *Details* and turn **off** *Verify JWT with legacy secret* — the function checks for a signed-in administrator itself, and the gateway check rejects sign-ins on projects using the newer JWT signing keys.
 
 The secret key is supplied to the function automatically – you don't need to copy it anywhere.
 
