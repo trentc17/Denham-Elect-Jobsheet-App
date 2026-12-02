@@ -68,7 +68,7 @@ export default function JobSheetView({ job, totals }) {
               {!job.materials.length && <tr><td colSpan={totals ? 5 : 3} className="muted">No materials recorded</td></tr>}
               {job.sundries.map(x => (
                 <tr key={x.id}>
-                  <td /><td>{x.description} <span className="muted small">(sundry)</span></td><td />
+                  <td /><td>{x.description ? `Sundries – ${x.description}` : 'Sundries'}</td><td />
                   {totals && <><td /><td className="num">{formatCents(totals.sundryLines.find(l => l.id === x.id)?.amountCents)}</td></>}
                 </tr>
               ))}

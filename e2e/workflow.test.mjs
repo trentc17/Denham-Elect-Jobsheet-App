@@ -117,8 +117,8 @@ test('electrician fills in the whole job sheet on an iPhone and submits it', asy
   assert.equal(await p.getByLabel('LABOUR – Tradesman (HR)').inputValue(), '5');
   assert.equal(await p.getByLabel('LABOUR – Senior Apprentice (HR)').inputValue(), '');
   assert.equal(await p.getByLabel('LABOUR – Junior Apprentice (HR)').inputValue(), '2');
-  await p.getByRole('button', { name: 'Add sundry' }).click();
-  await p.getByLabel('Sundry', { exact: true }).fill('Parking');
+  await p.getByRole('button', { name: 'Add sundries' }).click();
+  await p.getByLabel('Sundries', { exact: true }).fill('Parking');
   await p.getByLabel('$ Amount exc GST').fill('15');
   await p.getByLabel('Email').fill('client@example.com');
   await waitSaved(p);
@@ -279,7 +279,7 @@ test('administrator approves, the priced PDF is stored, and the job is completed
   writeFileSync(out, buf);
   if (SHOTS) writeFileSync(`${SHOTS}/approved.pdf`, buf);
   const text = execFileSync('pdftotext', ['-layout', out, '-']).toString();
-  for (const expected of ['Compulsory Installation Check and Test Sheet', 'M-778900', '$1,006.50', '$915.00', '$91.50', '$200.00', '$50.00', 'INV-1001', 'Parking', 'Sam S.', 'Alex V.', 'RCBO 20A 30mA', 'Pat Client', '0.5Ω']) {
+  for (const expected of ['Compulsory Installation Check and Test Sheet', 'M-778900', '$1,006.50', '$915.00', '$91.50', '$200.00', '$50.00', 'INV-1001', 'Sundries – Parking', 'Sam S.', 'Alex V.', 'RCBO 20A 30mA', 'Pat Client', '0.5Ω']) {
     assert.ok(text.includes(expected), `approved PDF contains "${expected}"`);
   }
   const pages = execFileSync('pdfinfo', [out]).toString().match(/Pages:\s+(\d+)/)[1];

@@ -252,7 +252,7 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
           {sundries.map(x => (
             <View style={s.tr} key={x.id} wrap={false}>
               <Text style={[s.td, s.cQty]} />
-              <Text style={[s.td, s.cDesc]}>{x.description || 'Sundry'} <Text style={{ color: GREY, fontSize: 7 }}>(sundry)</Text></Text>
+              <Text style={[s.td, s.cDesc]}>{x.description ? `Sundries – ${x.description}` : 'Sundries'}</Text>
               <Text style={[s.td, s.cSup]} />
               <Text style={[s.td, s.cCost]} />
               <Text style={[s.td, s.cEx, { borderRightWidth: 0 }]}>{totals ? formatCents(sundryPrice(x.id)?.amountCents) : (x.amount ? formatCents(Math.round(Number(x.amount) * 100)) : '')}</Text>
