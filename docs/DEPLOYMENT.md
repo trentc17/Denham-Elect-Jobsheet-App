@@ -29,7 +29,7 @@ Before changing anything: *Database → Backups* (Pro) or run `./scripts/backup.
 
 ## 3. Create the database tables and security rules
 
-The database changes are in `supabase/migrations/` (four files, run in name order). They are safe to run on the current project: the prototype's `jobs` table is kept, renamed to `jobs_legacy`, and can be imported later from the app.
+The database changes are in `supabase/migrations/` (five files, run in name order). They are safe to run on the current project: the prototype's `jobs` table is kept, renamed to `jobs_legacy`, and can be imported later from the app.
 
 **Option A – terminal (recommended)**
 
