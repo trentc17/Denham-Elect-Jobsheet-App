@@ -377,12 +377,12 @@ export default function AdminJobPage() {
         footer={<>
           <Button onClick={() => setModal(null)}>Cancel</Button>
           <Button variant="danger" icon="trash" loading={busy === 'delete'}
-            disabled={deleteConfirm.trim().toUpperCase() !== String(job.jobNumber).toUpperCase() || saveState === 'saving' || saveState === 'pending'}
+            disabled={deleteConfirm.trim().toUpperCase() !== 'DELETE' || saveState === 'saving' || saveState === 'pending'}
             onClick={removeJob}>Delete permanently</Button>
         </>}>
         <p>This permanently deletes <strong>{jobTitle(job)}</strong>: the job sheet, photos, signatures, map, pricing, PDFs and history. <strong>It can't be undone.</strong></p>
         {(s === 'approved' || s === 'completed') && <p className="muted small">If you need the approved PDF, download it from <em>Documents</em> first.</p>}
-        <Field label={`Type ${job.jobNumber} to confirm`} value={deleteConfirm} onChange={setDeleteConfirm} autoComplete="off" />
+        <Field label="Type DELETE to confirm" value={deleteConfirm} onChange={setDeleteConfirm} autoComplete="off" autoCapitalize="characters" />
       </Modal>
 
       <Modal open={modal === 'complete'} title="Mark job completed" onClose={() => setModal(null)} size="sm"

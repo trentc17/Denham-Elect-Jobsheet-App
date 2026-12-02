@@ -6,6 +6,7 @@ import { Section, Field, Button, Spinner } from '../../components/ui';
 import { useToast } from '../../components/Toast';
 import { sanitizeDecimal, formatBytes } from '../../lib/format';
 import { Link } from 'react-router-dom';
+import NotificationsCard from './NotificationsCard';
 
 // Supabase Free plan file storage allowance. Change if the plan changes.
 const STORAGE_ALLOWANCE = 1024 ** 3;
@@ -66,6 +67,8 @@ export default function SettingsPage() {
   return (
     <div className="page-narrow">
       <div className="page-head-main"><div><p className="eyebrow">Administration</p><h1>Settings</h1></div></div>
+
+      <NotificationsCard />
 
       {usage && (() => {
         const pct = Math.min(100, (usage.totalBytes / STORAGE_ALLOWANCE) * 100);
