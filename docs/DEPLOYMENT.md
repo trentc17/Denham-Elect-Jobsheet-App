@@ -62,8 +62,10 @@ Check: *Table Editor* now shows `profiles`, `jobs`, `job_labour`, `job_materials
 Inviting users needs the Supabase secret key, so it runs on Supabase's servers, never in the browser:
 
 ```bash
-npx supabase functions deploy admin-users --project-ref kbpoxtqgpxhupmgcqesa
+npx supabase functions deploy admin-users --project-ref kbpoxtqgpxhupmgcqesa --no-verify-jwt
 ```
+
+**Or from the dashboard (no terminal needed):** *Edge Functions → Deploy a new function → Via Editor*, name it exactly `admin-users`, paste the contents of `supabase/functions/admin-users/index.ts`, and deploy. Then open the function's *Details* and turn **off** *Verify JWT with legacy secret* — the function checks for a signed-in administrator itself, and the gateway check rejects sign-ins on projects using the newer JWT signing keys.
 
 The secret key is supplied to the function automatically – you don't need to copy it anywhere.
 
