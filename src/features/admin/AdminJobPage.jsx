@@ -62,11 +62,11 @@ export default function AdminJobPage() {
     setDefaults(def);
     const base = p || {
       tradesman_rate: def.tradesman_rate, senior_apprentice_rate: def.senior_apprentice_rate,
-      apprentice_rate: def.apprentice_rate, disposal_fee: null, gst_rate: def.gst_rate,
+      apprentice_rate: def.apprentice_rate, gst_rate: def.gst_rate,
     };
     setPricingState({
       tradesman_rate: str(base.tradesman_rate), senior_apprentice_rate: str(base.senior_apprentice_rate),
-      apprentice_rate: str(base.apprentice_rate), disposal_fee: str(base.disposal_fee),
+      apprentice_rate: str(base.apprentice_rate),
       gst_rate: str(base.gst_rate ?? 0.1), notes: p?.notes || '', saved: !!p,
     });
     const m = {};
@@ -125,7 +125,6 @@ export default function AdminJobPage() {
       ...p,
       tradesman_rate: str(defaults.tradesman_rate), senior_apprentice_rate: str(defaults.senior_apprentice_rate),
       apprentice_rate: str(defaults.apprentice_rate), gst_rate: str(defaults.gst_rate),
-      disposal_fee: p.disposal_fee || (Number(defaults.disposal_fee) ? str(defaults.disposal_fee) : ''),
     }));
   }
 

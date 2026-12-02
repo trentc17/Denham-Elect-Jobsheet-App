@@ -12,7 +12,7 @@ All permissions are enforced **in the database** (Postgres Row Level Security, c
 | See other electricians' jobs | ✗ | ✓ |
 | Complete checklists, readings, photos, map, signatures | ✓ | ✓ |
 | Submit jobs | ✓ (own) | ✓ (own) |
-| See hourly rates, material costs, totals, disposal fees | ✗ | ✓ |
+| See hourly rates, material costs, totals | ✗ | ✓ |
 | Price, approve, return, complete jobs | ✗ | ✓ |
 | Read the audit log | ✗ | ✓ |
 | Invite users, change roles, deactivate accounts | ✗ | ✓ |

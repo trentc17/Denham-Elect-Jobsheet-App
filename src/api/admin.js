@@ -91,7 +91,7 @@ export async function saveJobPricing(jobId, pricing, materialPrices, totals, mat
     tradesman_rate: num(pricing.tradesman_rate),
     senior_apprentice_rate: num(pricing.senior_apprentice_rate),
     apprentice_rate: num(pricing.apprentice_rate),
-    disposal_fee: num(pricing.disposal_fee),
+    disposal_fee: null, // no longer used: disposal is charged as a material line
     gst_rate: num(pricing.gst_rate) ?? 0.1,
     total_ex_gst: totals.totalExGstCents / 100,
     gst: totals.gstCents / 100,

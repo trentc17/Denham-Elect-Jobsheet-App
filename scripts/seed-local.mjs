@@ -28,7 +28,7 @@ export async function seed() {
     const { error } = await sb.from('profiles').update({ role: u.role, full_name: u.full_name, active: true }).eq('id', user.id);
     if (error) throw error;
   }
-  await sb.from('pricing_settings').update({ tradesman_rate: 110, senior_apprentice_rate: 85, apprentice_rate: 60, disposal_fee: 25 }).eq('id', true);
+  await sb.from('pricing_settings').update({ tradesman_rate: 110, senior_apprentice_rate: 85, apprentice_rate: 60 }).eq('id', true);
   return DEMO;
 }
 

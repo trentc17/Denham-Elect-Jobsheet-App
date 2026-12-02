@@ -22,7 +22,7 @@ export default function SettingsPage() {
   useEffect(() => {
     getPricingSettings().then(r => setRates({
       tradesman_rate: str(r.tradesman_rate), senior_apprentice_rate: str(r.senior_apprentice_rate),
-      apprentice_rate: str(r.apprentice_rate), disposal_fee: str(r.disposal_fee),
+      apprentice_rate: str(r.apprentice_rate),
       gst_pct: str(Math.round(Number(r.gst_rate) * 10000) / 100),
     })).catch(e => toast.error(friendlyError(e)));
     getAppSettings().then(setCompany).catch(() => {});
@@ -36,7 +36,7 @@ export default function SettingsPage() {
     try {
       await savePricingSettings({
         tradesman_rate: n(rates.tradesman_rate), senior_apprentice_rate: n(rates.senior_apprentice_rate),
-        apprentice_rate: n(rates.apprentice_rate), disposal_fee: n(rates.disposal_fee),
+        apprentice_rate: n(rates.apprentice_rate),
         gst_rate: n(rates.gst_pct) / 100,
       });
       toast.success('Standard rates saved.');
@@ -92,7 +92,6 @@ export default function SettingsPage() {
           <Field label="Tradesman ($/hr ex GST)" value={rates.tradesman_rate} onChange={setR('tradesman_rate')} inputMode="decimal" />
           <Field label="Senior apprentice ($/hr ex GST)" value={rates.senior_apprentice_rate} onChange={setR('senior_apprentice_rate')} inputMode="decimal" />
           <Field label="Apprentice ($/hr ex GST)" value={rates.apprentice_rate} onChange={setR('apprentice_rate')} inputMode="decimal" />
-          <Field label="Standard disposal fee ($ ex GST)" value={rates.disposal_fee} onChange={setR('disposal_fee')} inputMode="decimal" />
           <Field label="GST (%)" value={rates.gst_pct} onChange={setR('gst_pct')} inputMode="decimal" />
         </div>
         <div className="toolbar end"><Button variant="primary" onClick={saveRates} loading={busy === 'rates'}>Save rates</Button></div>
