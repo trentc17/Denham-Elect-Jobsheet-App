@@ -622,3 +622,22 @@ a { color: var(--gold-dark); }
 @media (min-width: 900px) {
   .rows-labour .rows-head, .rows-labour .row-card { grid-template-columns: 140px minmax(120px, 1fr) 168px 168px 90px 80px 36px; }
 }
+.suggest-field { position: relative; }
+.suggest-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% - 4px); margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); max-height: 280px; overflow: auto; }
+.suggest-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+.suggest-list li[aria-selected='true'] button, .suggest-list button:hover { background: var(--surface-2); }
+.summary-card { padding: 14px 16px; margin-bottom: 12px; }
+.summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.summary-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.summary-label { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-dark); }
+.summary-value { font-family: var(--display); font-size: 1.35rem; line-height: 1.2; }
+.summary-table { margin-top: 8px; }
+.summary-note { margin: 8px 0 0; }
+@media (min-width: 900px) { .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.modal-lg { width: min(980px, calc(100vw - 24px)); }
+.photo-draw { position: absolute; top: 6px; left: 6px; height: 32px; padding: 0 10px; border-radius: 16px; border: 0; background: rgba(17,17,17,.72); color: #fff; display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 600; }
+.annotate-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.swatch { min-width: 44px; display: grid; place-items: center; }
+.swatch-dot { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.25); }
+.annotate-wrap { display: grid; place-items: center; background: #111; border-radius: 10px; padding: 6px; }
+.annotate-canvas { max-height: 62dvh; width: auto; max-width: 100%; border: 0; border-radius: 6px; cursor: crosshair; }

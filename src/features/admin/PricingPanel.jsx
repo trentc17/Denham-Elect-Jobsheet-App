@@ -10,7 +10,7 @@ export default function PricingPanel({ job, pricing, setPricing, materialPrices,
     [job.hours, job.materials, job.sundries, pricing, materialPrices],
   );
   const setP = (k, v) => setPricing(p => ({ ...p, [k]: sanitizeDecimal(v) }));
-  const setM = (id, k, v) => setMaterialPrices(m => ({ ...m, [id]: { ...(m[id] || {}), [k]: sanitizeDecimal(v) } }));
+  const setM = (id, k, v) => setMaterialPrices(m => ({ ...m, [id]: { ...(m[id] || {}), [k]: sanitizeDecimal(v), prefilled: false } }));
   const gstPct = pricing.gst_rate === '' || pricing.gst_rate == null ? '' : String(Math.round(Number(pricing.gst_rate) * 10000) / 100);
 
   return (
@@ -41,7 +41,7 @@ export default function PricingPanel({ job, pricing, setPricing, materialPrices,
         </div>
       </Section>
 
-      <Section title="Materials" subtitle="Enter the cost of ONE item, excluding GST. The line total (quantity × cost) is worked out for you. Charge any disposal or recycling as a material line (add it on the Correct tab if the electrician hasn't).">
+      <Section title="Materials" subtitle="Enter the cost of ONE item, excluding GST. The line total (quantity × cost) is worked out for you. Items priced before are filled in with their last price. Charge any disposal or recycling as a material line (add it on the Correct tab if the electrician hasn't).">
         {job.materials.length === 0 ? <p className="muted">No materials on this job.</p> : (
           <div className="price-table price-materials">
             <div className="price-head"><span>Qty.</span><span>Materials used</span><span>Supplier</span><span>$ Cost each (exc GST)</span><span className="num">$ Total exc GST</span></div>
@@ -53,7 +53,8 @@ export default function PricingPanel({ job, pricing, setPricing, materialPrices,
                   <span>{m.quantity || <span className="muted">1</span>}</span>
                   <span className="price-label">{m.description || <span className="muted">—</span>}</span>
                   <span className="muted">{m.supplier}</span>
-                  <Field label={`Cost each exc GST for ${m.description}`} className="sr-label" value={mp.unit_cost_ex_gst ?? ''} inputMode="decimal" onChange={v => setM(m.id, 'unit_cost_ex_gst', v)} readOnly={readOnly} placeholder="0.00" />
+                  <Field label={`Cost each exc GST for ${m.description}`} className="sr-label" value={mp.unit_cost_ex_gst ?? ''} inputMode="decimal" onChange={v => setM(m.id, 'unit_cost_ex_gst', v)} readOnly={readOnly} placeholder="0.00"
+                    hint={mp.prefilled ? 'Last price – check it' : undefined} />
                   <span className="num">{formatCents(line?.exCents) || '—'}</span>
                 </div>
               );

@@ -16,7 +16,7 @@ import { getAppSettings, takeOverDraft } from '../../api/jobs';
 import {
   startReview, returnJob, approveJob, reopenJob, addApprovedPdf,
   getJobPricing, saveJobPricing, getPricingSettings,
-  jobFilesSummary, freeJobStorage, getFilesRemovedAt, deleteJob,
+  jobFilesSummary, freeJobStorage, getFilesRemovedAt, deleteJob, lastMaterialPrices,
 } from '../../api/admin';
 import { friendlyError } from '../../api/errors';
 import { generateJobPdf, pdfFileName } from '../pdf/generatePdf';
@@ -59,6 +59,9 @@ export default function AdminJobPage() {
   const setPricing = useCallback(fn => { setPricingState(fn); setPricingDirty(true); }, []);
   const setMaterialPrices = useCallback(fn => { setMaterialPricesState(fn); setPricingDirty(true); }, []);
 
+  const [lastPrices, setLastPrices] = useState(null);
+  const [pricesLoaded, setPricesLoaded] = useState(false);
+  const prefilled = useRef(false);
   const loadPricing = useCallback(async () => {
     const [{ pricing: p, materialPrices: mp }, def] = await Promise.all([getJobPricing(jobId), getPricingSettings()]);
     setDefaults(def);
@@ -77,7 +80,30 @@ export default function AdminJobPage() {
     for (const [id, row] of Object.entries(mp)) m[id] = { unit_cost_ex_gst: str(row.unit_cost_ex_gst), cost: str(row.cost), cost_ex_gst: str(row.cost_ex_gst) };
     setMaterialPricesState(m);
     setPricingDirty(false);
+    setPricesLoaded(true);
   }, [jobId]);
+
+  // Remembered prices: a material that hasn't been priced on this job gets the
+  // cost each it was last priced at on any job (shown as "last price").
+  useEffect(() => { lastMaterialPrices().then(rows => setLastPrices(new Map(rows.map(r => [r.description.toLowerCase(), r])))).catch(() => setLastPrices(new Map())); }, []);
+  useEffect(() => {
+    if (prefilled.current || !pricesLoaded || !lastPrices || !job || job.status === 'completed') return;
+    prefilled.current = true;
+    let any = false;
+    setMaterialPricesState(prev => {
+      const next = { ...prev };
+      for (const mat of job.materials) {
+        const cur = next[mat.id] || {};
+        if (cur.unit_cost_ex_gst || cur.cost || cur.cost_ex_gst) continue;
+        const hit = lastPrices.get(mat.description.trim().toLowerCase());
+        if (!hit) continue;
+        next[mat.id] = { ...cur, unit_cost_ex_gst: str(hit.unit_cost_ex_gst), prefilled: true };
+        any = true;
+      }
+      return next;
+    });
+    if (any) setPricingDirty(true);
+  }, [pricesLoaded, lastPrices, job]);
 
   useEffect(() => {
     let live = true;
