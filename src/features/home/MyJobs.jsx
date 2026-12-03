@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
-import { listMyJobs } from '../../api/jobs';
+import { listMyJobs, listTeamDrafts, takeOverDraft } from '../../api/jobs';
 import { friendlyError } from '../../api/errors';
 import { getLocal, localKeys } from '../../lib/localStore';
 import { formatDate, formatDateTime } from '../../lib/format';
-import { StatusBadge, Spinner, EmptyState, Notice } from '../../components/ui';
+import { StatusBadge, Spinner, EmptyState, Notice, Modal, Button } from '../../components/ui';
+import { useToast } from '../../components/Toast';
 import Icon from '../../components/Icon';
 
 const GROUPS = [
@@ -34,8 +35,41 @@ function JobRow({ job }) {
   );
 }
 
+/** Drafts started by other people – anyone can take one over and finish it. */
+function TeamDrafts({ drafts, onTakeOver }) {
+  if (!drafts.length) return null;
+  return (
+    <section className="job-group job-group-team">
+      <h2>Team drafts <span className="count">{drafts.length}</span></h2>
+      <p className="muted small">Started by someone else and not submitted yet. Take one over to finish it.</p>
+      <ul className="job-list">
+        {drafts.map(d => (
+          <li key={d.id}>
+            <div className="job-row job-row-team">
+              <div className="job-row-main">
+                <strong>{d.client_order || d.address || 'Untitled job'}</strong>
+                {d.client_order && d.address && <span className="muted">{d.address}</span>}
+                <span className="muted">Started by <b className="team-by">{d.creator_name}</b> · <span style={{ whiteSpace: 'nowrap' }}>{d.job_number}</span></span>
+                <span className="muted small">Last edited {formatDateTime(d.updated_at)}</span>
+              </div>
+              <div className="job-row-side">
+                <Button size="sm" icon="user" onClick={() => onTakeOver(d)}>Take over</Button>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function MyJobs() {
   const { user, profile } = useAuth();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [teamDrafts, setTeamDrafts] = useState([]);
+  const [taking, setTaking] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [jobs, setJobs] = useState(null);
   const [error, setError] = useState('');
   const [updated, setUpdated] = useState(null);
@@ -45,6 +79,7 @@ export default function MyJobs() {
     let failed = false;
     try {
       remote = await listMyJobs(user.id);
+      listTeamDrafts().then(d => setTeamDrafts((d || []).filter(x => x.created_by !== user.id))).catch(() => {});
       setError('');
     } catch (e) {
       failed = true;
@@ -80,6 +115,21 @@ export default function MyJobs() {
 
   const first = (profile?.full_name || '').split(' ')[0];
 
+  async function takeOver() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await takeOverDraft(taking.id);
+      toast.success('Draft taken over – it’s now yours to finish.');
+      navigate(`/jobs/${taking.id}`);
+    } catch (e) {
+      toast.error(friendlyError(e));
+      setBusy(false);
+      setTaking(null);
+      load();
+    }
+  }
+
   return (
     <div className="page-narrow">
       <div className="hero">
@@ -109,7 +159,16 @@ export default function MyJobs() {
           );
         })
       )}
+      <TeamDrafts drafts={teamDrafts} onTakeOver={setTaking} />
       {updated && <p className="muted small center">Updated {formatDateTime(updated)}</p>}
+
+      <Modal open={!!taking} title="Take over this draft?" onClose={() => setTaking(null)} size="sm"
+        footer={<>
+          <Button onClick={() => setTaking(null)}>No</Button>
+          <Button variant="primary" icon="user" loading={busy} onClick={takeOver}>Yes, take over</Button>
+        </>}>
+        {taking && <p>You'll become the owner of <strong>{taking.job_number} · {taking.client_order || taking.address || 'Untitled job'}</strong> so you can finish and submit it. {taking.creator_name} won't be able to edit it any more.</p>}
+      </Modal>
     </div>
   );
 }

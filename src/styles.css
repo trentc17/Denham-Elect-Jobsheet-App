@@ -545,7 +545,7 @@ a { color: var(--gold-dark); }
   .sign-grid, .sig-view-grid { grid-template-columns: 1fr 1fr; }
   .photo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bottom-progress { display: inline; }
-  .stat-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .stat-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .filters { grid-template-columns: 2fr 1fr 1fr; }
   .hero { padding: 28px 28px; }
   .dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -607,3 +607,6 @@ a { color: var(--gold-dark); }
 .storage-jobs a { color: inherit; text-decoration: none; flex: 1 1 200px; }
 .labour-day { font-family: var(--display); font-weight: 700; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-dark); padding: 6px 2px 0; border-top: 1px solid var(--border); margin-top: 4px; }
 .rows-labour > .labour-day:nth-child(2) { border-top: 0; margin-top: 0; }
+.job-row-team { cursor: default; }
+.job-row-team .job-row-main .muted { white-space: normal; }
+.team-by { font-weight: 600; color: var(--text-2); }

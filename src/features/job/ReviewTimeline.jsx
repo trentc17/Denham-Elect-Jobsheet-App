@@ -12,6 +12,7 @@ const LABELS = {
   completed: ['check', 'Completed'],
   reopened: ['refresh', 'Reopened'],
   files_removed: ['trash', 'Photos and PDFs removed from the cloud'],
+  taken_over: ['user', 'Draft taken over'],
 };
 
 export default function ReviewTimeline({ jobId, refreshKey }) {
