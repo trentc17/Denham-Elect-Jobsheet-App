@@ -278,6 +278,19 @@ test('administrator approves, the priced PDF is stored, and the job is completed
   await a.getByText('Job marked completed.').waitFor();
   await shot(a, '09-admin-completed');
 
+  // A mistake found later: reopen, fix the pricing, complete again
+  await a.getByRole('button', { name: 'Reopen to fix' }).click();
+  await a.getByLabel(/What needs fixing/).fill('Invoice number typo');
+  await a.getByRole('button', { name: 'Yes, reopen' }).click();
+  await a.getByText(/Job reopened/).waitFor();
+  await a.getByRole('tab', { name: /Pricing/ }).click();
+  assert.equal(await a.getByLabel('Invoice #').isEditable(), true, 'pricing unlocked after reopening');
+  await a.getByRole('tab', { name: /History/ }).click();
+  await a.getByText('Invoice number typo').first().waitFor();
+  await a.getByRole('button', { name: 'Mark completed' }).click();
+  await a.getByRole('dialog').getByRole('button', { name: 'Mark completed' }).click();
+  await a.getByText('Job marked completed.').waitFor();
+
   const { data: pdfs } = await service.from('job_attachments').select('kind, storage_path').eq('job_id', jobId).eq('kind', 'pdf_approved');
   assert.equal(pdfs.length, 1);
   const { data: blob, error } = await service.storage.from('job-files').download(pdfs[0].storage_path);
