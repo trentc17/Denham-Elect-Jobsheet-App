@@ -611,3 +611,14 @@ a { color: var(--gold-dark); }
 .job-row-team .job-row-main .muted { white-space: normal; }
 .team-by { font-weight: 600; color: var(--text-2); }
 .doc-actions { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.time-row { display: flex; gap: 6px; align-items: stretch; }
+.rows-labour .time-field { grid-column: 1 / -1; } /* phones: full row so the time isn't squeezed */
+.time-row input { font-variant-numeric: tabular-nums; }
+.seg-time .seg-btn { padding: 0 10px; }
+.time-row input { flex: 1; min-width: 0; }
+.seg-time { padding: 2px; gap: 2px; }
+.seg-time .seg-btn { min-width: 38px; min-height: 0; font-size: .8rem; }
+.seg-btn.on-time { background: var(--black); color: var(--gold); box-shadow: var(--shadow-sm); }
+@media (min-width: 900px) {
+  .rows-labour .rows-head, .rows-labour .row-card { grid-template-columns: 140px minmax(120px, 1fr) 168px 168px 90px 80px 36px; }
+}
