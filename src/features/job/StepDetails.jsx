@@ -44,6 +44,38 @@ function WorkerField({ row, team, onChange, readOnly, index }) {
   );
 }
 
+/** Tradesman on the job sheet: pick from users with the Tradesman job role, or type a name. */
+function TradesmanField({ value, team, onChange, readOnly, error }) {
+  const id = 'tradesperson';
+  const tradies = team.filter(t => t.trade_role === 'tradesman');
+  const listed = tradies.some(t => t.full_name === value);
+  const [typing, setTyping] = useState(() => Boolean(value) && !listed && tradies.length > 0);
+  if (readOnly || tradies.length === 0) {
+    return <Field id={id} label="Tradesman" value={value} onChange={onChange} readOnly={readOnly} error={error} required autoComplete="name" />;
+  }
+  const selectValue = listed ? value : (typing || value ? OTHER : '');
+  return (
+    <div className={`field ${error ? 'field-error' : ''}`}>
+      <label htmlFor={id}>Tradesman<span className="req" aria-hidden> *</span></label>
+      <select id={id} value={selectValue} aria-invalid={error ? true : undefined} onChange={e => {
+        const v = e.target.value;
+        if (v === OTHER) { setTyping(true); onChange(''); return; }
+        setTyping(false);
+        onChange(v);
+      }}>
+        <option value="">Choose…</option>
+        {tradies.map(t => <option key={t.id} value={t.full_name}>{t.full_name}</option>)}
+        <option value={OTHER}>Someone else…</option>
+      </select>
+      {selectValue === OTHER && (
+        <input aria-label="Tradesman name" value={value} placeholder="Type their name" autoComplete="name"
+          onChange={e => onChange(e.target.value)} style={{ marginTop: 6 }} />
+      )}
+      {error && <p className="field-msg error">{error}</p>}
+    </div>
+  );
+}
+
 export default function StepDetails({ job, update, editable, errors = {} }) {
   const d = job.details;
   const team = useTeam();
@@ -79,7 +111,7 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
         <div className="form-grid">
           <Field label="Meter #" value={d.meterNumber} onChange={v => setDetail('meterNumber', v)} readOnly={ro} autoComplete="off" />
           <Field id="clientOrder" label="Client name / Order #" value={d.clientOrder} onChange={v => setDetail('clientOrder', v)} readOnly={ro} error={errors.clientOrder} required />
-          <Field id="tradesperson" label="Tradesman" value={d.tradesperson} onChange={v => setDetail('tradesperson', v)} readOnly={ro} error={errors.tradesperson} required autoComplete="name" />
+          <TradesmanField value={d.tradesperson} team={team} onChange={v => setDetail('tradesperson', v)} readOnly={ro} error={errors.tradesperson} />
           <Field label="Elect. Safety Cert. #" value={d.safetyCertificate} onChange={v => setDetail('safetyCertificate', v)} readOnly={ro} autoComplete="off" />
           <Field id="address" wide label="Job address" value={d.address} onChange={v => setDetail('address', v)} readOnly={ro} error={errors.address} required autoComplete="street-address" />
           <Field label="Job date" type="date" value={d.jobDate} onChange={v => setDetail('jobDate', v)} readOnly={ro} />
@@ -88,7 +120,7 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
 
       <Section
         title="Labour"
-        subtitle="Date, name, start, finish, travel and total hours for each person. Type times as 24-hour numbers (0730, 1545). Travel can be hours (0.5) or text – write “inc” if it's already included in the times."
+        subtitle="Date, name, start, finish, travel and total hours for each person. Type times with the number pad (730) and tap am or pm. Travel can be hours (0.5) or text – write “inc” if it's already included in the times."
         id="labour"
         tone={errors.labour ? 'error' : undefined}
       >

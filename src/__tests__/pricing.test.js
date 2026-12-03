@@ -4,6 +4,7 @@ import { toCents, formatCents, formatAUD, formatDate, parseNumber, sanitizeDecim
 import { computeHours } from '../features/job/rows';
 import { newJob, toSavePayload, validateForSubmit, normalizeJob, checkProgress, hoursFromLabour, withAutoHours, shortName, nextDay, labourForNextDay, labourDayNumbers } from '../lib/jobModel';
 import { ALL_CHECK_ITEMS, TOTAL_CHECKS } from '../data/checklist';
+import { splitTime, combineTime, guessPeriod } from '../lib/time';
 
 describe('money', () => {
   it('parses and rounds to cents without float drift', () => {
@@ -36,6 +37,20 @@ describe('times', () => {
     expect(formatTime12('15:45')).toBe('3:45 pm');
     expect(formatTime12('')).toBe('');
     expect(formatTime12('soon')).toBe('soon');
+  });
+  it('combines a typed 12-hour time with am/pm', () => {
+    expect(combineTime('7:30', 'am')).toBe('07:30');
+    expect(combineTime('7:30', 'pm')).toBe('19:30');
+    expect(combineTime('12:15', 'am')).toBe('00:15');
+    expect(combineTime('12:15', 'pm')).toBe('12:15');
+    expect(combineTime('15:45', 'am')).toBe('15:45'); // typed as 24-hour: kept
+    expect(combineTime('7:3', 'am')).toBe('');
+    expect(combineTime('7:75', 'am')).toBe('');
+    expect(splitTime('19:30')).toEqual({ text: '7:30', period: 'pm' });
+    expect(splitTime('00:15')).toEqual({ text: '12:15', period: 'am' });
+    expect(splitTime('')).toEqual({ text: '', period: null });
+    expect([6, 7, 11].map(guessPeriod)).toEqual(['am', 'am', 'am']);
+    expect([12, 1, 3, 5].map(guessPeriod)).toEqual(['pm', 'pm', 'pm', 'pm']);
   });
   it('turns typed numbers into a time', () => {
     expect(maskTime('7')).toBe('7');

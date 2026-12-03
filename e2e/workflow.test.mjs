@@ -90,12 +90,22 @@ test('electrician fills in the whole job sheet on an iPhone and submits it', asy
   await p.getByLabel(/Elect\. Safety Cert\. #/).fill('ESC-2026-0042');
   await p.getByLabel(/Job address/).fill('12 Knight Terrace, Denham WA 6537');
   assert.equal(await p.getByLabel(/^Tradesman/).inputValue(), 'Sam Sparks', 'tradesman prefilled');
+  // Tradesman dropdown lists only users with the Tradesman job role
+  const tradeOptions = await p.locator('#tradesperson option').allTextContents();
+  assert.ok(tradeOptions.includes('Sam Sparks') && !tradeOptions.some(t => t.includes('Alex')), `tradesman options: ${tradeOptions}`);
 
   // Labour: the electrician is pre-picked; start/finish/travel → total hours worked out automatically
   const names = p.getByLabel('Name', { exact: true });
   assert.match(await names.first().locator('option:checked').textContent(), /Sam Sparks \(Tradesman\)/);
-  await p.getByLabel('Start').first().fill('07:00');
-  await p.getByLabel('Finish').first().fill('11:30');
+  await p.getByLabel('Start').first().fill('700');   // typed 12-hour, am guessed
+  await p.getByLabel('Finish').first().fill('1130');
+  const firstRow = p.locator('.rows-labour .row-card').first();
+  assert.equal(await firstRow.locator('.c-start').getByRole('button', { name: 'am' }).getAttribute('aria-pressed'), 'true', 'am switched on');
+  // Afternoon times: 4:30 guesses pm; the am/pm switch changes it
+  await p.getByLabel('Finish').first().fill('430');
+  assert.equal(await firstRow.locator('.c-finish').getByRole('button', { name: 'pm' }).getAttribute('aria-pressed'), 'true', 'pm guessed for 4:30');
+  await firstRow.locator('.c-finish').getByRole('button', { name: 'am' }).click();
+  await p.getByLabel('Finish').first().fill('1130'); // back to 11:30 am
   await p.getByLabel('Travel').first().fill('0.5');
   assert.equal(await p.getByLabel('Total hrs').first().inputValue(), '5');
   await p.getByRole('button', { name: 'Add labour row' }).click();
