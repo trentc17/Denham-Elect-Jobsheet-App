@@ -23,6 +23,8 @@ const LINE = '#8a8a8a';
 const GOLD = '#b8892c';
 const BAND = '#4a4a4a';
 
+// Line heights are given in points: this PDF library spaces lines far too
+// widely when given a plain multiplier (e.g. 1.45).
 const s = StyleSheet.create({
   page: { fontFamily: 'DejaVu', fontSize: 8.5, color: INK, paddingTop: 26, paddingBottom: 34, paddingLeft: 58, paddingRight: 28 },
   page2: { paddingLeft: 32 },
@@ -52,7 +54,7 @@ const s = StyleSheet.create({
   labourCell: { flex: 1, paddingHorizontal: 3, paddingVertical: 2, borderRightWidth: 0.75, borderColor: LINE },
 
   descWrap: { marginBottom: 8 },
-  descText: { borderBottomWidth: 0.75, borderColor: INK, minHeight: 34, paddingBottom: 2, lineHeight: 1.45 },
+  descText: { borderBottomWidth: 0.75, borderColor: INK, minHeight: 34, paddingBottom: 2, lineHeight: '11pt' },
 
   table: { borderWidth: 1, borderColor: INK },
   tr: { flexDirection: 'row', borderBottomWidth: 0.75, borderColor: LINE, minHeight: 13 },
@@ -69,7 +71,7 @@ const s = StyleSheet.create({
   emailRow: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: 8 },
 
   declBox: { borderWidth: 1, borderColor: INK, padding: 7 },
-  declText: { fontSize: 6.8, lineHeight: 1.35 },
+  declText: { fontSize: 6.8, lineHeight: '9.2pt' },
   declBold: { fontWeight: 'bold', fontStyle: 'italic' },
   signRow: { flexDirection: 'row', marginTop: 8 },
   signCol: { flex: 1, paddingRight: 14 },
@@ -89,7 +91,7 @@ const s = StyleSheet.create({
   groupHead: { width: 38, color: '#ffffff', textAlign: 'center', paddingVertical: 2, fontSize: 7.5 },
   reading: { color: '#333', fontSize: 7.8 },
   readingVal: { fontWeight: 'bold', color: INK },
-  commentsBox: { minHeight: 44, paddingHorizontal: 4, paddingVertical: 3, lineHeight: 1.4 },
+  commentsBox: { minHeight: 44, paddingHorizontal: 4, paddingVertical: 3, lineHeight: '11.5pt' },
   mapBox: { borderWidth: 1, borderColor: INK, marginTop: 14, padding: 6, height: 190 },
   mapLabel: { fontWeight: 'bold', fontSize: 9, fontStyle: 'italic' },
   mapImage: { flex: 1, objectFit: 'contain', marginTop: 4 },
@@ -385,7 +387,7 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
       {settings.terms_text ? (
         <Page size="A4" style={[s.page, s.page2]}>
           <Text style={s.sectionTitle}>Terms and Conditions of Trade – {company}</Text>
-          <Text style={{ fontSize: 7.5, lineHeight: 1.45 }}>{settings.terms_text}</Text>
+          <Text style={{ fontSize: 7.5, lineHeight: '10.5pt' }}>{settings.terms_text}</Text>
           <Footer job={job} label={variantLabel} />
         </Page>
       ) : null}
