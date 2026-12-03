@@ -19,7 +19,8 @@ import {
   jobFilesSummary, freeJobStorage, getFilesRemovedAt, deleteJob,
 } from '../../api/admin';
 import { friendlyError } from '../../api/errors';
-import { generateJobPdf, downloadBlob, pdfFileName } from '../pdf/generatePdf';
+import { generateJobPdf, pdfFileName } from '../pdf/generatePdf';
+import { savePdf, saveFromUrl } from '../../lib/saveFolder';
 import { fileUrl } from '../../lib/storage';
 
 const TABS = [
@@ -136,7 +137,7 @@ export default function AdminJobPage() {
     setBusy('delete');
     try {
       await deleteJob(job.id);
-      toast.success(`Job ${job.jobNumber} deleted.`);
+      toast.success('Job deleted.');
       navigate('/admin', { replace: true });
     } catch (e) {
       toast.error(friendlyError(e));
@@ -164,15 +165,28 @@ export default function AdminJobPage() {
 
   const approvedPdf = async () => generateJobPdf({ job, settings, totals, variant: 'approved' });
 
+  const invoice = pricing?.invoice_number || '';
+  const savedToast = r => {
+    if (r?.method === 'folder') toast.success(`PDF saved to your “${r.folder}” folder.`);
+  };
+
+  async function saveStored(p) {
+    const name = pdfFileName(job, p.kind === 'pdf_approved' ? `approved v${p.version}` : `submitted v${p.version}`, invoice);
+    try { savedToast(await saveFromUrl(await fileUrl(p.path), name)); } catch (e) { toast.error(friendlyError(e)); }
+  }
+
   async function downloadPdf(kind) {
     const stored = job.pdfs.find(p => p.kind === kind);
-    if (stored) {
-      try { window.open(await fileUrl(stored.path), '_blank', 'noopener'); return; } catch { /* regenerate */ }
-    }
     setBusy('pdf');
     try {
+      if (stored) {
+        try {
+          savedToast(await saveFromUrl(await fileUrl(stored.path), pdfFileName(job, kind === 'pdf_approved' ? 'approved' : 'submitted', invoice)));
+          return;
+        } catch { /* regenerate below */ }
+      }
       const blob = await generateJobPdf({ job, settings, totals, variant: kind === 'pdf_approved' ? 'approved' : 'submitted' });
-      downloadBlob(blob, pdfFileName(job, kind === 'pdf_approved' ? 'approved' : 'submitted'));
+      savedToast(await savePdf(blob, pdfFileName(job, kind === 'pdf_approved' ? 'approved' : 'submitted', invoice)));
     } catch (e) {
       toast.error(friendlyError(e));
     } finally {
@@ -205,8 +219,8 @@ export default function AdminJobPage() {
       await addApprovedPdf(job.id, blob);
       await reload();
       setRefreshKey(k => k + 1);
-      downloadBlob(blob, pdfFileName(job, 'approved'));
-      toast.success('Final PDF regenerated and stored against the job.');
+      const r = await savePdf(blob, pdfFileName(job, 'approved', invoice));
+      toast.success(r.method === 'folder' ? `Final PDF regenerated, stored against the job and saved to your “${r.folder}” folder.` : 'Final PDF regenerated and stored against the job.');
     } catch (e) {
       toast.error(friendlyError(e));
     } finally {
@@ -222,7 +236,7 @@ export default function AdminJobPage() {
           <div>
             <h1>{jobTitle(job)}</h1>
             <div className="page-meta">
-              <span className="job-no">{job.jobNumber}</span>
+              {pricing?.invoice_number && <span className="job-no">Invoice {pricing.invoice_number}</span>}
               <StatusBadge status={s} />
               <span className="muted small">by {job.creatorName}{job.submittedAt ? ` · submitted ${formatDateTime(job.submittedAt)}` : ''}</span>
               {tab === 'edit' && <SaveIndicator state={saveState} error={saveError} />}
@@ -301,7 +315,7 @@ export default function AdminJobPage() {
               {job.pdfs.filter(p => p.kind === 'pdf_approved').map(p => (
                 <li key={p.id}>
                   <span>Approved v{p.version} <span className="muted small">{formatDateTime(p.createdAt)}</span></span>
-                  <Button size="sm" icon="download" onClick={async () => window.open(await fileUrl(p.path), '_blank', 'noopener')}>PDF</Button>
+                  <Button size="sm" icon="download" onClick={() => saveStored(p)}>PDF</Button>
                 </li>
               ))}
             </ul>
@@ -396,7 +410,7 @@ export default function AdminJobPage() {
             }
           }}>Yes, take over</Button>
         </>}>
-        <p>You'll become the owner of <strong>{job.jobNumber} · {jobTitle(job)}</strong> so you can finish and submit it. {job.creatorName || 'The person who started it'} won't be able to edit it any more. This is recorded in the job's history.</p>
+        <p>You'll become the owner of <strong>{jobTitle(job)}</strong> so you can finish and submit it. {job.creatorName || 'The person who started it'} won't be able to edit it any more. This is recorded in the job's history.</p>
       </Modal>
 
       <Modal open={modal === 'delete'} title="Are you sure you want to delete this job?" onClose={() => setModal(null)} size="sm"
@@ -406,7 +420,7 @@ export default function AdminJobPage() {
             disabled={saveState === 'saving' || saveState === 'pending'}
             onClick={removeJob}>Yes, delete</Button>
         </>}>
-        <p><strong>{job.jobNumber} · {jobTitle(job)}</strong> – the job sheet, photos, signatures, map, pricing, PDFs and history will be deleted. This can't be undone.</p>
+        <p><strong>{jobTitle(job)}</strong>{pricing?.invoice_number ? ` (invoice ${pricing.invoice_number})` : ''} – the job sheet, photos, signatures, map, pricing, PDFs and history will be deleted. This can't be undone.</p>
         {(s === 'approved' || s === 'completed') && <p className="muted small">If you need the approved PDF, download it from <em>Documents</em> first.</p>}
       </Modal>
 

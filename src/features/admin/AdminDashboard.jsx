@@ -108,7 +108,7 @@ export default function AdminDashboard() {
           <Icon name="search" />
           <input
             type="search"
-            placeholder="Search job number, customer, address or tradesman"
+            placeholder="Search invoice number, customer, address or tradesman"
             value={search}
             onChange={e => setSearch(e.target.value)}
             aria-label="Search jobs"
@@ -137,12 +137,12 @@ export default function AdminDashboard() {
         <div className="card table-card">
           <table className="table table-jobs">
             <thead>
-              <tr><th>Job</th><th>Customer / address</th><th>Electrician</th><th>Job date</th><th>{status === 'draft' ? 'Last edited' : 'Submitted'}</th><th>Status</th></tr>
+              <tr><th>Invoice #</th><th>Customer / address</th><th>Electrician</th><th>Job date</th><th>{status === 'draft' ? 'Last edited' : 'Submitted'}</th><th>Status</th></tr>
             </thead>
             <tbody>
               {jobs.map(j => (
                 <tr key={j.id}>
-                  <td data-label="Job"><Link to={`/admin/jobs/${j.id}`} className="job-link">{j.job_number}</Link></td>
+                  <td data-label="Invoice #">{j.invoice_number ? <Link to={`/admin/jobs/${j.id}`} className="job-link">{j.invoice_number}</Link> : <span className="muted">—</span>}</td>
                   <td data-label="Customer">
                     <Link to={`/admin/jobs/${j.id}`} className="cell-main">{j.client_order || 'No customer entered'}</Link>
                     <span className="muted small">{j.address}</span>

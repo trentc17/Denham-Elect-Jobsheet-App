@@ -7,6 +7,7 @@ import { useToast } from '../../components/Toast';
 import { sanitizeDecimal } from '../../lib/format';
 import NotificationsCard from './NotificationsCard';
 import StorageCard from './StorageCard';
+import SaveFolderCard from './SaveFolderCard';
 
 const str = v => (v === null || v === undefined ? '' : String(v));
 
@@ -66,6 +67,8 @@ export default function SettingsPage() {
       <NotificationsCard />
 
       <StorageCard />
+
+      <SaveFolderCard />
 
       <Section title="Hourly rates" subtitle="Filled in automatically when pricing every job (you can still change them on a job). Only administrators can see these.">
         <div className="form-grid form-grid-3">

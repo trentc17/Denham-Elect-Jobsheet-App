@@ -67,7 +67,7 @@ export default function StorageCard() {
         <ul className="storage-jobs">
           {d.jobs.map(j => (
             <li key={j.id}>
-              <Link to={`/admin/jobs/${j.id}`}><strong>{j.jobNumber}</strong> {j.title}</Link>
+              <Link to={`/admin/jobs/${j.id}`}><strong>{j.title}</strong></Link>
               <StatusBadge status={j.status} />
               <span className="muted small">{plural(Number(j.files), 'file')} · {formatBytes(j.bytes)}</span>
             </li>
@@ -104,7 +104,7 @@ export default function StorageCard() {
             onClick={() => run(async () => { for (const j of finished) await freeJobStorage(j.id); }, 'Space freed on finished jobs.')}>Yes, free up space</Button>
         </>}>
         <p>Removes the photos and PDFs ({plural(finishedFiles, 'file')}, {formatBytes(finishedBytes)}) from {plural(finished.length, 'approved or completed job')}:</p>
-        <ul className="small">{finished.map(j => <li key={j.id}>{j.jobNumber} · {j.title}</li>)}</ul>
+        <ul className="small">{finished.map(j => <li key={j.id}>{j.title}</li>)}</ul>
         <p className="muted small">Kept: all job details, labour, materials, checks, signatures, the site map, pricing and history.</p>
         <label className={`confirm ${saved ? '' : 'confirm-pending'}`}>
           <input type="checkbox" checked={saved} onChange={e => setSaved(e.target.checked)} />

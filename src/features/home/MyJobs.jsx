@@ -27,7 +27,7 @@ function JobRow({ job }) {
         </div>
         <div className="job-row-side">
           <StatusBadge status={job.status} />
-          <span className="muted small">{job.job_number || (job.unsynced ? 'Saved on this device' : '')}</span>
+          {job.unsynced && <span className="muted small">Saved on this device</span>}
         </div>
         <Icon name="chevronRight" className="job-row-chev" />
       </Link>
@@ -49,7 +49,7 @@ function TeamDrafts({ drafts, onTakeOver }) {
               <div className="job-row-main">
                 <strong>{d.client_order || d.address || 'Untitled job'}</strong>
                 {d.client_order && d.address && <span className="muted">{d.address}</span>}
-                <span className="muted">Started by <b className="team-by">{d.creator_name}</b> · <span style={{ whiteSpace: 'nowrap' }}>{d.job_number}</span></span>
+                <span className="muted">Started by <b className="team-by">{d.creator_name}</b></span>
                 <span className="muted small">Last edited {formatDateTime(d.updated_at)}</span>
               </div>
               <div className="job-row-side">
@@ -167,7 +167,7 @@ export default function MyJobs() {
           <Button onClick={() => setTaking(null)}>No</Button>
           <Button variant="primary" icon="user" loading={busy} onClick={takeOver}>Yes, take over</Button>
         </>}>
-        {taking && <p>You'll become the owner of <strong>{taking.job_number} · {taking.client_order || taking.address || 'Untitled job'}</strong> so you can finish and submit it. {taking.creator_name} won't be able to edit it any more.</p>}
+        {taking && <p>You'll become the owner of <strong>{taking.client_order || taking.address || 'Untitled job'}</strong> so you can finish and submit it. {taking.creator_name} won't be able to edit it any more.</p>}
       </Modal>
     </div>
   );
