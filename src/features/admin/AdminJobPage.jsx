@@ -137,7 +137,7 @@ export default function AdminJobPage() {
     setBusy('delete');
     try {
       await deleteJob(job.id);
-      toast.success(`Job ${job.jobNumber} deleted.`);
+      toast.success('Job deleted.');
       navigate('/admin', { replace: true });
     } catch (e) {
       toast.error(friendlyError(e));
@@ -236,7 +236,7 @@ export default function AdminJobPage() {
           <div>
             <h1>{jobTitle(job)}</h1>
             <div className="page-meta">
-              <span className="job-no">{job.jobNumber}</span>
+              {pricing?.invoice_number && <span className="job-no">Invoice {pricing.invoice_number}</span>}
               <StatusBadge status={s} />
               <span className="muted small">by {job.creatorName}{job.submittedAt ? ` · submitted ${formatDateTime(job.submittedAt)}` : ''}</span>
               {tab === 'edit' && <SaveIndicator state={saveState} error={saveError} />}
@@ -410,7 +410,7 @@ export default function AdminJobPage() {
             }
           }}>Yes, take over</Button>
         </>}>
-        <p>You'll become the owner of <strong>{job.jobNumber} · {jobTitle(job)}</strong> so you can finish and submit it. {job.creatorName || 'The person who started it'} won't be able to edit it any more. This is recorded in the job's history.</p>
+        <p>You'll become the owner of <strong>{jobTitle(job)}</strong> so you can finish and submit it. {job.creatorName || 'The person who started it'} won't be able to edit it any more. This is recorded in the job's history.</p>
       </Modal>
 
       <Modal open={modal === 'delete'} title="Are you sure you want to delete this job?" onClose={() => setModal(null)} size="sm"
@@ -420,7 +420,7 @@ export default function AdminJobPage() {
             disabled={saveState === 'saving' || saveState === 'pending'}
             onClick={removeJob}>Yes, delete</Button>
         </>}>
-        <p><strong>{job.jobNumber} · {jobTitle(job)}</strong> – the job sheet, photos, signatures, map, pricing, PDFs and history will be deleted. This can't be undone.</p>
+        <p><strong>{jobTitle(job)}</strong>{pricing?.invoice_number ? ` (invoice ${pricing.invoice_number})` : ''} – the job sheet, photos, signatures, map, pricing, PDFs and history will be deleted. This can't be undone.</p>
         {(s === 'approved' || s === 'completed') && <p className="muted small">If you need the approved PDF, download it from <em>Documents</em> first.</p>}
       </Modal>
 

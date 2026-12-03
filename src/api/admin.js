@@ -12,7 +12,7 @@ const clean = s => s.replace(/[,()"'%*\\]/g, ' ').trim();
 export async function listJobs({ status, search, electrician, from, to } = {}) {
   let q = supabase
     .from('jobs')
-    .select('id, job_number, status, client_order, address, job_date, created_at, updated_at, submitted_at, approved_at, created_by, creator:profiles!jobs_created_by_fkey(full_name, email)')
+    .select('id, status, client_order, address, job_date, created_at, updated_at, submitted_at, approved_at, created_by, creator:profiles!jobs_created_by_fkey(full_name, email), pricing:job_pricing(invoice_number)')
     .order('updated_at', { ascending: false })
     .limit(500);
   if (status && status !== 'all') q = q.eq('status', status);
@@ -21,8 +21,14 @@ export async function listJobs({ status, search, electrician, from, to } = {}) {
   if (from) q = q.gte('job_date', from);
   if (to) q = q.lte('job_date', to);
   const s = search ? clean(search) : '';
-  if (s) q = q.or(`job_number.ilike.%${s}%,client_order.ilike.%${s}%,address.ilike.%${s}%,tradesperson.ilike.%${s}%`);
-  return unwrap(await q);
+  if (s) {
+    // Invoice numbers live with the pricing; find matching jobs there too.
+    const { data: inv } = await supabase.from('job_pricing').select('job_id').ilike('invoice_number', `%${s}%`).limit(200);
+    const ids = (inv || []).map(r => r.job_id);
+    q = q.or([`client_order.ilike.%${s}%`, `address.ilike.%${s}%`, `tradesperson.ilike.%${s}%`, ids.length ? `id.in.(${ids.join(',')})` : null].filter(Boolean).join(','));
+  }
+  const rows = unwrap(await q);
+  return rows.map(r => ({ ...r, invoice_number: (Array.isArray(r.pricing) ? r.pricing[0] : r.pricing)?.invoice_number || '' }));
 }
 
 export async function statusCounts() {

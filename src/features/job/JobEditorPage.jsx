@@ -108,7 +108,7 @@ export default function JobEditorPage() {
       deleteLocal(draftKey(user.id, job.id)).catch(() => {});
       setConfirmSubmit(false);
       setJustSubmitted(true);
-      toast.success(res.alreadySubmitted ? 'This job was already submitted.' : `Job ${res.jobNumber} submitted to the office.`);
+      toast.success(res.alreadySubmitted ? 'This job was already submitted.' : 'Job sheet submitted to the office.');
     } catch (e) {
       toast.error(isNetworkError(e)
         ? "You need a connection to submit. Your job is saved on this device – submit again when you're back online."
@@ -136,7 +136,7 @@ export default function JobEditorPage() {
         <div>
           <h1>{jobTitle(job) === 'Untitled job' ? 'New job sheet' : jobTitle(job)}</h1>
           <div className="page-meta">
-            {job.jobNumber ? <span className="job-no">{job.jobNumber}</span> : <span className="job-no muted">{saveState === 'idle' ? 'New' : 'Not yet synced'}</span>}
+            {!job.jobNumber && <span className="job-no muted">{saveState === 'idle' ? 'New' : 'Not yet synced'}</span>}
             <StatusBadge status={job.status} />
             {editable && <SaveIndicator state={saveState} error={saveError} />}
           </div>

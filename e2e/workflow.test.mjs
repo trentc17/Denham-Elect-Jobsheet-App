@@ -320,8 +320,12 @@ test('administrator approves, the priced PDF is stored, and the job is completed
 
   // Dashboard filters
   await a.goto(`${APP}/admin?status=completed`);
-  await a.getByPlaceholder(/Search job number/).fill('Knight Terrace');
+  await a.getByPlaceholder(/Search invoice number/).fill('Knight Terrace');
   await a.getByRole('link', { name: CLIENT }).waitFor();
+  // Search by the invoice number; the list shows invoice numbers, never internal job numbers
+  await a.getByPlaceholder(/Search invoice number/).fill('INV-1001');
+  await a.getByRole('link', { name: 'INV-1001' }).waitFor();
+  assert.equal(await a.getByText(/DE-\d{5}/).count(), 0, 'no internal job numbers on the dashboard');
   await a.close();
 });
 

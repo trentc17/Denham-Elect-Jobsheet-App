@@ -169,8 +169,8 @@ Deno.serve(async req => {
     if (body.action === 'submitted') {
       const jobId = String(body.job_id ?? '');
       if (!UUID.test(jobId)) return json({ error: 'Invalid job' }, 400);
-      const [job] = await rest(`jobs?id=eq.${jobId}&select=id,job_number,status,created_by,client_order,address,submitted_at,submission_version`) as
-        { id: string; job_number: string; status: string; created_by: string; client_order: string; address: string; submitted_at: string; submission_version: number }[];
+      const [job] = await rest(`jobs?id=eq.${jobId}&select=id,status,created_by,client_order,address,submitted_at,submission_version`) as
+        { id: string; status: string; created_by: string; client_order: string; address: string; submitted_at: string; submission_version: number }[];
       // Only the electrician who just submitted the job can trigger this.
       if (!job || job.created_by !== me.id) return json({ error: 'Job not found' }, 404);
       const fresh = job.submitted_at && Date.now() - new Date(job.submitted_at).getTime() < 15 * 60 * 1000;
@@ -187,7 +187,7 @@ Deno.serve(async req => {
       const what = [job.client_order, job.address].map(s => (s || '').trim()).filter(Boolean)[0] || 'Untitled job';
       const result = await sendAll(subs, {
         title: resubmitted ? 'Job sheet resubmitted' : 'New job sheet submitted',
-        body: `${job.job_number} · ${what} · by ${who}`,
+        body: `${what} · by ${who}`,
         url: `/admin/jobs/${job.id}`,
         tag: `job-${job.id}`,
       }, subject);

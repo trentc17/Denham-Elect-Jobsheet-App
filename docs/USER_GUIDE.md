@@ -23,7 +23,7 @@ After submitting, the job is locked. If the office needs a change it appears und
 
 ## Office (administrators)
 
-**Dashboard** – jobs grouped as *Drafts in progress* (started by anyone, not yet submitted – open one and use **Take over and finish** to complete it yourself), *New submissions*, *Awaiting review*, *Returned for correction*, *Approved* and *Completed*. Search by job number, customer, address or tradesman, and filter by electrician and date.
+**Dashboard** – jobs grouped as *Drafts in progress* (started by anyone, not yet submitted – open one and use **Take over and finish** to complete it yourself), *New submissions*, *Awaiting review*, *Returned for correction*, *Approved* and *Completed*. Search by invoice number, customer, address or tradesman, and filter by electrician and date.
 
 **Reviewing a job** – opening a new submission moves it to *Awaiting review*.
 - *Job sheet* – the complete sheet and test results.
