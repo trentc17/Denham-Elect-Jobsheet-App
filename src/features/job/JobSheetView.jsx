@@ -1,7 +1,7 @@
 import { CHECK_GROUPS, MEN_READINGS } from '../../data/checklist';
 import { DECLARATION_TEXT, DECLARATION_BOLD } from '../../data/declaration';
 import { checkProgress, shortName } from '../../lib/jobModel';
-import { formatDate, formatCents } from '../../lib/format';
+import { formatDate, formatCents, formatTime12 } from '../../lib/format';
 import { LABOUR_LINES } from '../../lib/pricing';
 import { Section } from '../../components/ui';
 import PrivateImage from '../../components/PrivateImage';
@@ -41,7 +41,7 @@ export default function JobSheetView({ job, totals }) {
             <thead><tr><th>Date</th><th>Name</th><th>Start</th><th>Finish</th><th>Travel</th><th className="num">Total hrs</th></tr></thead>
             <tbody>
               {job.labour.length ? job.labour.map(l => (
-                <tr key={l.id}><td>{formatDate(l.date)}</td><td>{shortName(l.name)}</td><td>{l.start}</td><td>{l.finish}</td><td>{l.travel}</td><td className="num">{l.totalHours}</td></tr>
+                <tr key={l.id}><td>{formatDate(l.date)}</td><td>{shortName(l.name)}</td><td>{formatTime12(l.start)}</td><td>{formatTime12(l.finish)}</td><td>{l.travel}</td><td className="num">{l.totalHours}</td></tr>
               )) : <tr><td colSpan={6} className="muted">No labour recorded</td></tr>}
             </tbody>
           </table>

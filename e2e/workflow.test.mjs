@@ -271,12 +271,14 @@ test('administrator approves, the priced PDF is stored, and the job is completed
   await a.goto(`${APP}/admin/jobs/${jobId}`);
   await a.locator('.badge-in_review').first().waitFor({ timeout: 15000 });
   await a.getByRole('button', { name: 'Approve', exact: true }).click();
-  await a.getByRole('button', { name: 'Approve and create final PDF' }).click();
-  await a.getByText('Job approved. The final PDF has been stored.').waitFor({ timeout: 30000 });
-  await a.getByRole('button', { name: 'Mark completed' }).click();
-  await a.getByRole('dialog').getByRole('button', { name: 'Mark completed' }).click();
-  await a.getByText('Job marked completed.').waitFor();
+  await a.getByRole('button', { name: 'Approve and complete' }).click();
+  await a.getByText('Job approved and completed. The final PDF has been stored.').waitFor({ timeout: 30000 });
+  await a.locator('.badge-completed').first().waitFor();
   await shot(a, '09-admin-completed');
+  // Separate Open (view) and Save buttons for each PDF
+  const docs = a.locator('.doc-list');
+  await docs.getByRole('link', { name: 'Open' }).first().waitFor();
+  assert.equal(await docs.getByRole('button', { name: 'Save' }).count() >= 2, true, 'Save button for each PDF');
 
   // A mistake found later: reopen, fix the pricing, complete again
   await a.getByRole('button', { name: 'Reopen to fix' }).click();
@@ -287,12 +289,18 @@ test('administrator approves, the priced PDF is stored, and the job is completed
   assert.equal(await a.getByLabel('Invoice #').isEditable(), true, 'pricing unlocked after reopening');
   await a.getByRole('tab', { name: /History/ }).click();
   await a.getByText('Invoice number typo').first().waitFor();
-  await a.getByRole('button', { name: 'Mark completed' }).click();
-  await a.getByRole('dialog').getByRole('button', { name: 'Mark completed' }).click();
-  await a.getByText('Job marked completed.').waitFor();
+  await a.locator('.badge-in_review').first().waitFor(); // back in Awaiting review
+  await a.getByRole('button', { name: 'Approve', exact: true }).click();
+  await a.getByRole('button', { name: 'Approve and complete' }).click();
+  await a.locator('.badge-completed').first().waitFor({ timeout: 30000 });
+  for (let i = 0; i < 40; i++) { // wait for the second final PDF to be recorded
+    const { count } = await service.from('job_attachments').select('id', { count: 'exact', head: true }).eq('job_id', jobId).eq('kind', 'pdf_approved');
+    if (count >= 2) break;
+    await a.waitForTimeout(500);
+  }
 
-  const { data: pdfs } = await service.from('job_attachments').select('kind, storage_path').eq('job_id', jobId).eq('kind', 'pdf_approved');
-  assert.equal(pdfs.length, 1);
+  const { data: pdfs } = await service.from('job_attachments').select('kind, storage_path, version').eq('job_id', jobId).eq('kind', 'pdf_approved').order('version', { ascending: false });
+  assert.equal(pdfs.length, 2, 'a new final PDF each time it is approved');
   const { data: blob, error } = await service.storage.from('job-files').download(pdfs[0].storage_path);
   assert.ifError(error);
   const buf = Buffer.from(await blob.arrayBuffer());
@@ -300,7 +308,7 @@ test('administrator approves, the priced PDF is stored, and the job is completed
   writeFileSync(out, buf);
   if (SHOTS) writeFileSync(`${SHOTS}/approved.pdf`, buf);
   const text = execFileSync('pdftotext', ['-layout', out, '-']).toString();
-  for (const expected of ['Compulsory Installation Check and Test Sheet', 'M-778900', '$1,248.50', '$1,135.00', '$113.50', '$200.00', '$50.00', 'INV-1001', 'Sundries – Parking', 'Sam S.', 'Alex V.', 'RCBO 20A 30mA', 'Pat Client', '0.5Ω']) {
+  for (const expected of ['Compulsory Installation Check and Test Sheet', 'M-778900', '$1,248.50', '$1,135.00', '$113.50', '7:00 am', '11:30 am', '9:00 am', '$200.00', '$50.00', 'INV-1001', 'Sundries – Parking', 'Sam S.', 'Alex V.', 'RCBO 20A 30mA', 'Pat Client', '0.5Ω']) {
     assert.ok(text.includes(expected), `approved PDF contains "${expected}"`);
   }
   assert.ok(text.includes('Invoice INV-1001'), 'footer shows the invoice number');

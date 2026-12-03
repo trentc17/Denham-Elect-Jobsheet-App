@@ -13,7 +13,7 @@ const GROUPS = [
   { key: 'returned', title: 'Needs your attention', statuses: ['returned'] },
   { key: 'draft', title: 'Drafts', statuses: ['draft'] },
   { key: 'office', title: 'With the office', statuses: ['submitted', 'in_review'] },
-  { key: 'done', title: 'Approved & completed', statuses: ['approved', 'completed'] },
+  { key: 'done', title: 'Completed', statuses: ['approved', 'completed'] },
 ];
 
 function JobRow({ job }) {
