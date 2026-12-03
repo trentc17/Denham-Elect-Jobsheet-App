@@ -272,7 +272,7 @@ test('admin reviews, corrects with audit trail, prices, returns, re-approves', a
 
   const { data: reviews } = await A.from('job_reviews').select('action').eq('job_id', jobA).order('created_at');
   assert.deepEqual(reviews.map(r => r.action),
-    ['submitted', 'review_started', 'returned', 'submitted', 'approved', 'completed']);
+    ['submitted', 'review_started', 'returned', 'submitted', 'approved']); // approving completes the job
   const { data: auditForA } = await A.from('audit_log').select('*').eq('job_id', jobA);
   assert.equal(auditForA.length, 0, 'electrician cannot read audit log');
 });
@@ -433,15 +433,21 @@ test('reopening a completed job: administrators only, completed jobs only', asyn
   assert.ifError((await A.rpc('submit_job', { p_job_id: id })).error);
   const early = await Ad.rpc('reopen_job', { p_job_id: id });
   assert.ok(early.error, 'only completed jobs can be reopened');
-  assert.ifError((await Ad.rpc('approve_job', { p_job_id: id })).error);
-  assert.ifError((await Ad.rpc('complete_job', { p_job_id: id })).error);
+  const appr = await Ad.rpc('approve_job', { p_job_id: id });
+  assert.ifError(appr.error);
+  assert.equal(appr.data.status, 'completed', 'approving completes the job');
+  assert.ifError((await Ad.rpc('complete_job', { p_job_id: id })).error); // harmless if already completed
   const byElec = await A.rpc('reopen_job', { p_job_id: id, p_comments: 'x' });
   assert.ok(byElec.error, 'electricians cannot reopen');
   const { data, error } = await Ad.rpc('reopen_job', { p_job_id: id, p_comments: 'Wrong rate' });
   assert.ifError(error);
-  assert.equal(data.status, 'approved');
+  assert.equal(data.status, 'in_review');
   const { data: row } = await Ad.from('jobs').select('status, completed_at').eq('id', id).single();
-  assert.deepEqual(row, { status: 'approved', completed_at: null });
+  assert.deepEqual(row, { status: 'in_review', completed_at: null });
+  // Approving again completes it in one step
+  const again = await Ad.rpc('approve_job', { p_job_id: id });
+  assert.ifError(again.error);
+  assert.equal(again.data.status, 'completed');
   const { data: reviews } = await Ad.from('job_reviews').select('action, comments').eq('job_id', id);
   assert.ok(reviews.some(r => r.action === 'reopened' && r.comments === 'Wrong rate'));
 });

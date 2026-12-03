@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { computeTotals, exGstFromInc, parseQuantity } from '../lib/pricing';
-import { toCents, formatCents, formatAUD, formatDate, parseNumber, sanitizeDecimal } from '../lib/format';
+import { toCents, formatCents, formatAUD, formatDate, parseNumber, sanitizeDecimal, formatTime12, maskTime, normalizeTime } from '../lib/format';
 import { computeHours } from '../features/job/rows';
 import { newJob, toSavePayload, validateForSubmit, normalizeJob, checkProgress, hoursFromLabour, withAutoHours, shortName, nextDay, labourForNextDay, labourDayNumbers } from '../lib/jobModel';
 import { ALL_CHECK_ITEMS, TOTAL_CHECKS } from '../data/checklist';
@@ -25,6 +25,30 @@ describe('money', () => {
   it('sanitises decimal input', () => {
     expect(sanitizeDecimal('1.2.3a')).toBe('1.23');
     expect(sanitizeDecimal('$45')).toBe('45');
+  });
+});
+
+describe('times', () => {
+  it('shows times in 12-hour format with am/pm', () => {
+    expect(formatTime12('07:00')).toBe('7:00 am');
+    expect(formatTime12('12:00')).toBe('12:00 pm');
+    expect(formatTime12('00:15')).toBe('12:15 am');
+    expect(formatTime12('15:45')).toBe('3:45 pm');
+    expect(formatTime12('')).toBe('');
+    expect(formatTime12('soon')).toBe('soon');
+  });
+  it('turns typed numbers into a time', () => {
+    expect(maskTime('7')).toBe('7');
+    expect(maskTime('73')).toBe('73');
+    expect(maskTime('730')).toBe('7:30');
+    expect(maskTime('1545')).toBe('15:45');
+    expect(maskTime('15:45')).toBe('15:45');
+    expect(maskTime('154599')).toBe('15:45');
+    expect(normalizeTime('7:30')).toBe('07:30');
+    expect(normalizeTime('0730')).toBe('07:30');
+    expect(normalizeTime('25:00')).toBe('');
+    expect(normalizeTime('7:61')).toBe('');
+    expect(normalizeTime('73')).toBe('');
   });
 });
 

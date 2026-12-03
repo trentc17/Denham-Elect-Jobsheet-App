@@ -14,7 +14,7 @@ import { computeTotals } from '../../lib/pricing';
 import { formatDateTime, formatCents, formatBytes } from '../../lib/format';
 import { getAppSettings, takeOverDraft } from '../../api/jobs';
 import {
-  startReview, returnJob, approveJob, completeJob, reopenJob, addApprovedPdf,
+  startReview, returnJob, approveJob, reopenJob, addApprovedPdf,
   getJobPricing, saveJobPricing, getPricingSettings,
   jobFilesSummary, freeJobStorage, getFilesRemovedAt, deleteJob,
 } from '../../api/admin';
@@ -102,6 +102,20 @@ export default function AdminJobPage() {
   );
   const issues = useMemo(() => (job ? validateForSubmit(job) : []), [job]);
 
+  // Ready-made links for opening stored PDFs straight away (phones block
+  // new tabs that open after a delay). Signed links last an hour; refresh them.
+  const [openUrls, setOpenUrls] = useState({});
+  const pdfPaths = (job?.pdfs || []).map(p => p.path).join('|');
+  useEffect(() => {
+    if (!pdfPaths) return undefined;
+    let live = true;
+    const load = () => Promise.all(pdfPaths.split('|').map(async path => [path, await fileUrl(path).catch(() => null)]))
+      .then(pairs => live && setOpenUrls(Object.fromEntries(pairs)));
+    load();
+    const t = setInterval(load, 40 * 60 * 1000);
+    return () => { live = false; clearInterval(t); };
+  }, [pdfPaths]);
+
   if (loadState === 'loading') return <Spinner label="Opening job…" />;
   if (loadState !== 'ready') return <EmptyState icon="file" title="Job not found" action={<Link className="btn btn-secondary" to="/admin">Back to dashboard</Link>}>{loadError}</EmptyState>;
 
@@ -169,6 +183,20 @@ export default function AdminJobPage() {
   const savedToast = r => {
     if (r?.method === 'folder') toast.success(`PDF saved to your “${r.folder}” folder.`);
   };
+
+  /** Open a PDF to view it (new tab). Builds one if nothing is stored yet. */
+  async function openPdf(kind) {
+    const w = window.open('', '_blank'); // open now, while the tap still counts
+    try {
+      const blob = await generateJobPdf({ job, settings, totals, variant: kind === 'pdf_approved' ? 'approved' : 'submitted' });
+      const url = URL.createObjectURL(blob);
+      if (w) w.location.href = url; else window.location.assign(url);
+      setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
+    } catch (e) {
+      w?.close();
+      toast.error(friendlyError(e));
+    }
+  }
 
   async function saveStored(p) {
     const name = pdfFileName(job, p.kind === 'pdf_approved' ? `approved v${p.version}` : `submitted v${p.version}`, invoice);
@@ -243,13 +271,12 @@ export default function AdminJobPage() {
             </div>
           </div>
           <div className="toolbar">
-            {(s === 'submitted' || s === 'in_review' || s === 'approved') && (
+            {(s === 'submitted' || s === 'in_review') && (
               <Button icon="undo" onClick={() => setModal('return')}>Return to electrician</Button>
             )}
             {(s === 'submitted' || s === 'in_review') && (
               <Button variant="primary" icon="check" onClick={() => setModal('approve')}>Approve</Button>
             )}
-            {s === 'approved' && <Button variant="primary" icon="check" onClick={() => setModal('complete')}>Mark completed</Button>}
             {s === 'completed' && <Button icon="refresh" onClick={() => { setComments(''); setModal('reopen'); }}>Reopen to fix</Button>}
           </div>
         </div>
@@ -309,14 +336,30 @@ export default function AdminJobPage() {
           <div className="card side-card">
             <h3>Documents</h3>
             <ul className="doc-list">
-              <li>
-                <span>Submitted job sheet</span>
-                <Button size="sm" icon="download" onClick={() => downloadPdf('pdf_submitted')} loading={busy === 'pdf'} disabled={!job.submittedAt && s === 'draft'}>PDF</Button>
-              </li>
+              {(() => {
+                const sub = job.pdfs.find(p => p.kind === 'pdf_submitted');
+                const off = !job.submittedAt && s === 'draft';
+                return (
+                  <li>
+                    <span>Submitted job sheet</span>
+                    <span className="doc-actions">
+                      {sub && openUrls[sub.path]
+                        ? <a className="btn btn-secondary btn-sm" href={openUrls[sub.path]} target="_blank" rel="noopener noreferrer"><Icon name="eye" size={16} /> <span>Open</span></a>
+                        : <Button size="sm" icon="eye" disabled={off} onClick={() => openPdf('pdf_submitted')}>Open</Button>}
+                      <Button size="sm" icon="download" onClick={() => downloadPdf('pdf_submitted')} loading={busy === 'pdf'} disabled={off}>Save</Button>
+                    </span>
+                  </li>
+                );
+              })()}
               {job.pdfs.filter(p => p.kind === 'pdf_approved').map(p => (
                 <li key={p.id}>
-                  <span>Approved v{p.version} <span className="muted small">{formatDateTime(p.createdAt)}</span></span>
-                  <Button size="sm" icon="download" onClick={() => saveStored(p)}>PDF</Button>
+                  <span>Final job sheet v{p.version} <span className="muted small">{formatDateTime(p.createdAt)}</span></span>
+                  <span className="doc-actions">
+                    {openUrls[p.path]
+                      ? <a className="btn btn-secondary btn-sm" href={openUrls[p.path]} target="_blank" rel="noopener noreferrer"><Icon name="eye" size={16} /> <span>Open</span></a>
+                      : <Button size="sm" icon="eye" onClick={async () => { const w = window.open('', '_blank'); const u = await fileUrl(p.path).catch(() => null); if (u && w) w.location.href = u; else w?.close(); }}>Open</Button>}
+                    <Button size="sm" icon="download" onClick={() => saveStored(p)}>Save</Button>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -358,11 +401,11 @@ export default function AdminJobPage() {
         <Field label="Comments for the electrician" multiline rows={4} value={comments} onChange={setComments} autoFocus />
       </Modal>
 
-      <Modal open={modal === 'approve'} title="Approve job" onClose={() => setModal(null)}
+      <Modal open={modal === 'approve'} title="Approve and complete this job" onClose={() => setModal(null)}
         footer={<>
           <Button onClick={() => setModal(null)}>Cancel</Button>
           <Button variant="primary" icon="check" loading={busy === 'approve'} disabled={!pricingComplete}
-            onClick={() => run('approve', async () => approveJob(job.id, comments.trim(), await approvedPdf()), 'Job approved. The final PDF has been stored.')}>Approve and create final PDF</Button>
+            onClick={() => run('approve', async () => approveJob(job.id, comments.trim(), await approvedPdf()), 'Job approved and completed. The final PDF has been stored.')}>Approve and complete</Button>
         </>}>
         {!pricingComplete ? (
           <Notice tone="warn" icon="alert" title="Pricing needed">Save the pricing for this job before approving it.
@@ -376,7 +419,7 @@ export default function AdminJobPage() {
           </dl>
         )}
         <Field label="Notes (optional)" multiline rows={2} value={comments} onChange={setComments} />
-        <p className="muted small">A priced copy of the two-page job sheet is generated and stored against this job.</p>
+        <p className="muted small">The job moves to <strong>Completed</strong> and a priced copy of the job sheet PDF is created and stored against it.</p>
       </Modal>
 
       <Modal open={modal === 'free'} title="Free up space" onClose={() => { setModal(null); setSavedLocally(false); }}
@@ -429,24 +472,17 @@ export default function AdminJobPage() {
         footer={<>
           <Button onClick={() => setModal(null)}>No</Button>
           <Button variant="primary" icon="refresh" loading={busy === 'reopen'}
-            onClick={() => run('reopen', () => reopenJob(job.id, comments.trim()), 'Job reopened – it’s back in Approved so you can fix it.')}>Yes, reopen</Button>
+            onClick={() => run('reopen', () => reopenJob(job.id, comments.trim()), 'Job reopened – it’s back in Awaiting review so you can fix it.')}>Yes, reopen</Button>
         </>}>
-        <p>The job goes back to <strong>Approved</strong> so you can:</p>
+        <p>The job goes back to <strong>Awaiting review</strong> so you can:</p>
         <ul className="small">
           <li>fix details on the <em>Correct</em> tab, or change the pricing,</li>
           <li>send it back to the electrician with <em>Return to electrician</em>,</li>
-          <li>then <em>Regenerate final PDF</em> and <em>Mark completed</em> again.</li>
+          <li>then <em>Approve</em> it again – that completes it and creates a new final PDF.</li>
         </ul>
         <Field label="What needs fixing? (optional – kept in the history)" multiline rows={2} value={comments} onChange={setComments} />
       </Modal>
 
-      <Modal open={modal === 'complete'} title="Mark job completed" onClose={() => setModal(null)} size="sm"
-        footer={<>
-          <Button onClick={() => setModal(null)}>Cancel</Button>
-          <Button variant="primary" loading={busy === 'complete'} onClick={() => run('complete', () => completeJob(job.id), 'Job marked completed.')}>Mark completed</Button>
-        </>}>
-        <p>Use this once the job has been invoiced or otherwise closed off. The job stays in the history and can still be viewed and downloaded.</p>
-      </Modal>
     </div>
   );
 }

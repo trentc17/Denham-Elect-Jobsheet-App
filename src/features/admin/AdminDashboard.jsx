@@ -11,7 +11,6 @@ const TABS = [
   { key: 'submitted', label: 'New submissions', icon: 'send' },
   { key: 'in_review', label: 'Awaiting review', icon: 'eye' },
   { key: 'returned', label: 'Returned for correction', icon: 'alert' },
-  { key: 'approved', label: 'Approved', icon: 'check' },
   { key: 'completed', label: 'Completed', icon: 'check' },
 ];
 const MORE = [

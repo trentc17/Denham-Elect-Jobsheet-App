@@ -9,7 +9,7 @@
 The job sheet follows the paper form in three steps:
 
 1. **Job details** – meter #, client name/order #, tradesman, safety certificate #, address, labour, job description, materials used, sundries, labour hours, client email.
-   - **Labour:** pick each person from the **Name** list (or *Someone else…* to type a name). Total hours work themselves out from start, finish and travel. Travel can be typed freely – write *inc* (e.g. "0.5 (inc)") when it's already included in the times, so it isn't added twice.
+   - **Labour:** pick each person from the **Name** list (or *Someone else…* to type a name). Type start and finish times with the number pad as 24-hour time (0730, 1545) – the am/pm time shows underneath, and the PDF prints times as am/pm. Total hours work themselves out from start, finish and travel. Travel can be typed freely – write *inc* (e.g. "0.5 (inc)") when it's already included in the times, so it isn't added twice.
    - **Jobs over several days:** tap **Add another day** – the same people are copied onto the next day with blank times, under a *Day 2* heading. Fill in their times, remove anyone who wasn't there, or change any date.
    - **Labour hours** fill in automatically: each person's hours go on their line (Tradesman, Senior Apprentice or Junior Apprentice) from the job role the office has given them. Lines nobody worked stay blank.
    - **Sundries** are flat charges (parking, call-out and so on): add a line and enter the dollar amount excluding GST. They're added to the total before GST.
@@ -23,7 +23,7 @@ After submitting, the job is locked. If the office needs a change it appears und
 
 ## Office (administrators)
 
-**Dashboard** – jobs grouped as *Drafts in progress* (started by anyone, not yet submitted – open one and use **Take over and finish** to complete it yourself), *New submissions*, *Awaiting review*, *Returned for correction*, *Approved* and *Completed*. Search by invoice number, customer, address or tradesman, and filter by electrician and date.
+**Dashboard** – jobs grouped as *Drafts in progress* (started by anyone, not yet submitted – open one and use **Take over and finish** to complete it yourself), *New submissions*, *Awaiting review*, *Returned for correction*, *Completed*. Search by invoice number, customer, address or tradesman, and filter by electrician and date.
 
 **Reviewing a job** – opening a new submission moves it to *Awaiting review*.
 - *Job sheet* – the complete sheet and test results.
@@ -31,11 +31,11 @@ After submitting, the job is locked. If the office needs a change it appears und
 - *Pricing* – enter the **Invoice #** (printed next to the logo on the priced PDF), then the **cost of one item, excluding GST** for each material – the line total (quantity × cost) is worked out. Hourly rates come from *Settings → Hourly rates* automatically, and a labour line nobody worked stays blank. Sundries come from the job sheet (ex GST) and are added to the total before GST. Disposal or recycling is charged as a material line (add one on the *Correct* tab if needed). Then **Save pricing**.
 - *History* – timeline, every submitted version, and the full change log.
 
-**Return to electrician** with a comment, or **Approve** – this creates the final priced PDF and stores it against the job. **Mark completed** once invoiced. *Regenerate final PDF* creates a new approved version after a pricing correction (older versions are kept).
+**Return to electrician** with a comment, or **Approve** – this completes the job and creates the final priced PDF, stored against it. In *Documents*, **Open** views a PDF and **Save** saves it to the device (or your chosen folder). *Regenerate final PDF* creates a new approved version after a pricing correction (older versions are kept).
 
 **Deleting a job** – open the job and use **Delete job** (bottom of the right-hand panel; at the bottom of the page on a phone). Tap **Yes, delete** to confirm. This permanently removes the job, its files, pricing and history (a record that it was deleted stays in the change log). Electricians can only delete their own drafts.
 
-**Fixing a completed job** – open it and tap **Reopen to fix** (you can note what needs fixing; it's kept in the history). The job goes back to *Approved*: correct details on the *Correct* tab, change the pricing, or use *Return to electrician*. Then *Regenerate final PDF* and *Mark completed* again.
+**Fixing a completed job** – open it and tap **Reopen to fix** (you can note what needs fixing; it's kept in the history). The job goes back to *Awaiting review*: correct details on the *Correct* tab, change the pricing, or use *Return to electrician*. Then *Approve* it again – that completes it and creates a new final PDF.
 
 **Saving job sheets and freeing up space** – after approving, download the approved PDF (*Documents*) and save it in the office job-sheets folder. Then use **Free up space** on the job to remove its photos and PDFs from the cloud. Everything else about the job stays. *Settings → Cloud storage* shows how much of the 1 GB allowance is used and which jobs the files belong to (every photo, signature, site map and PDF is a separate file). From there, **Free up space on finished jobs** clears photos and PDFs from all approved/completed jobs at once, and **Remove leftover files** clears files left behind by deleted jobs.
 

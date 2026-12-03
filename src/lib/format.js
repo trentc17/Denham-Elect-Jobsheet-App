@@ -65,3 +65,31 @@ export function formatBytes(bytes) {
   if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(n < 10 * 1024 ** 2 ? 1 : 0)} MB`;
   return `${(n / 1024 ** 3).toFixed(2)} GB`;
 }
+
+/** "14:30" → "2:30 pm", "09:05" → "9:05 am". Anything else is returned unchanged. */
+export function formatTime12(value) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(value ?? '').trim());
+  if (!m) return String(value ?? '');
+  const h = Number(m[1]);
+  if (h > 23 || Number(m[2]) > 59) return String(value);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+/**
+ * Typed time entry: digits only, colon added automatically.
+ * "7" → "7", "73" → "7:3", "730" → "7:30", "1530" → "15:30" (24-hour).
+ */
+export function maskTime(raw) {
+  const d = String(raw ?? '').replace(/\D/g, '').slice(0, 4);
+  if (d.length <= 2) return d;
+  return `${d.slice(0, d.length - 2)}:${d.slice(-2)}`;
+}
+
+/** A finished time as "HH:MM" (24-hour), or '' if it isn't a valid time yet. */
+export function normalizeTime(value) {
+  const m = /^(\d{1,2}):?(\d{2})$/.exec(String(value ?? '').trim());
+  if (!m) return '';
+  const h = Number(m[1]), min = Number(m[2]);
+  if (h > 23 || min > 59) return '';
+  return `${String(h).padStart(2, '0')}:${m[2]}`;
+}

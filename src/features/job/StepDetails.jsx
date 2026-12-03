@@ -5,6 +5,7 @@ import { blankLabour, blankMaterial, blankSundry, withAutoHours, shortName, labo
 import { sanitizeDecimal, formatCents, toCents, formatDate } from '../../lib/format';
 import { computeHours } from './rows';
 import { useTeam } from './useTeam';
+import TimeField from './TimeField';
 
 const OTHER = '__other';
 const roleLabel = r => TRADE_ROLES.find(x => x.value === r)?.label;
@@ -87,7 +88,7 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
 
       <Section
         title="Labour"
-        subtitle="Date, name, start, finish, travel and total hours for each person. Travel can be hours (0.5) or text – write “inc” if it's already included in the times."
+        subtitle="Date, name, start, finish, travel and total hours for each person. Type times as 24-hour numbers (0730, 1545). Travel can be hours (0.5) or text – write “inc” if it's already included in the times."
         id="labour"
         tone={errors.labour ? 'error' : undefined}
       >
@@ -104,8 +105,8 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
               <span className="row-num">Labour {i + 1}</span>
               <Field label="Date" type="date" value={r.date} onChange={v => setRow('labour', r.id, { date: v })} readOnly={ro} className="c-date" />
               <WorkerField row={r} team={team} index={i} readOnly={ro} onChange={patch => setRow('labour', r.id, patch)} />
-              <Field label="Start" type="time" value={r.start} onChange={v => setRow('labour', r.id, { start: v })} readOnly={ro} className="c-start" />
-              <Field label="Finish" type="time" value={r.finish} onChange={v => setRow('labour', r.id, { finish: v })} readOnly={ro} className="c-finish" />
+              <TimeField label="Start" value={r.start} onChange={v => setRow('labour', r.id, { start: v })} readOnly={ro} className="c-start" />
+              <TimeField label="Finish" value={r.finish} onChange={v => setRow('labour', r.id, { finish: v })} readOnly={ro} className="c-finish" />
               <Field label="Travel" value={r.travel} onChange={v => setRow('labour', r.id, { travel: v })} readOnly={ro} className="c-travel" placeholder="e.g. 0.5 or (inc)" autoComplete="off" />
               <Field label="Total hrs" value={r.totalHours} inputMode="decimal" onChange={v => setRow('labour', r.id, { totalHours: v })} readOnly={ro} className="c-total" />
               {editable && (

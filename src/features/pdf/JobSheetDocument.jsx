@@ -1,7 +1,7 @@
 import { Document, Page, View, Text, Image, Svg, Path, StyleSheet, Font } from '@react-pdf/renderer';
 import { CHECK_GROUPS, MEN_READINGS } from '../../data/checklist';
 import { DECLARATION_TEXT, DECLARATION_BOLD } from '../../data/declaration';
-import { formatDate, formatCents } from '../../lib/format';
+import { formatDate, formatCents, formatTime12 } from '../../lib/format';
 import { LABOUR_LINES } from '../../lib/pricing';
 import { shortName } from '../../lib/jobModel';
 
@@ -209,8 +209,8 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
             {[
               ['DATE', l => formatDate(l.date)],
               ['NAME', l => shortName(l.name)],
-              ['START', l => l.start],
-              ['FINISH', l => l.finish],
+              ['START', l => formatTime12(l.start)],
+              ['FINISH', l => formatTime12(l.finish)],
               ['TRAVEL', l => l.travel],
               ['TOTAL HRS', l => l.totalHours],
             ].map(([head, get], ri) => (
