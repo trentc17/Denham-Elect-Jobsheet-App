@@ -14,7 +14,7 @@ import { computeTotals } from '../../lib/pricing';
 import { formatDateTime, formatCents, formatBytes } from '../../lib/format';
 import { getAppSettings, takeOverDraft } from '../../api/jobs';
 import {
-  startReview, returnJob, approveJob, completeJob, addApprovedPdf,
+  startReview, returnJob, approveJob, completeJob, reopenJob, addApprovedPdf,
   getJobPricing, saveJobPricing, getPricingSettings,
   jobFilesSummary, freeJobStorage, getFilesRemovedAt, deleteJob,
 } from '../../api/admin';
@@ -250,6 +250,7 @@ export default function AdminJobPage() {
               <Button variant="primary" icon="check" onClick={() => setModal('approve')}>Approve</Button>
             )}
             {s === 'approved' && <Button variant="primary" icon="check" onClick={() => setModal('complete')}>Mark completed</Button>}
+            {s === 'completed' && <Button icon="refresh" onClick={() => { setComments(''); setModal('reopen'); }}>Reopen to fix</Button>}
           </div>
         </div>
       </div>
@@ -422,6 +423,21 @@ export default function AdminJobPage() {
         </>}>
         <p><strong>{jobTitle(job)}</strong>{pricing?.invoice_number ? ` (invoice ${pricing.invoice_number})` : ''} – the job sheet, photos, signatures, map, pricing, PDFs and history will be deleted. This can't be undone.</p>
         {(s === 'approved' || s === 'completed') && <p className="muted small">If you need the approved PDF, download it from <em>Documents</em> first.</p>}
+      </Modal>
+
+      <Modal open={modal === 'reopen'} title="Reopen this job to fix it?" onClose={() => setModal(null)} size="sm"
+        footer={<>
+          <Button onClick={() => setModal(null)}>No</Button>
+          <Button variant="primary" icon="refresh" loading={busy === 'reopen'}
+            onClick={() => run('reopen', () => reopenJob(job.id, comments.trim()), 'Job reopened – it’s back in Approved so you can fix it.')}>Yes, reopen</Button>
+        </>}>
+        <p>The job goes back to <strong>Approved</strong> so you can:</p>
+        <ul className="small">
+          <li>fix details on the <em>Correct</em> tab, or change the pricing,</li>
+          <li>send it back to the electrician with <em>Return to electrician</em>,</li>
+          <li>then <em>Regenerate final PDF</em> and <em>Mark completed</em> again.</li>
+        </ul>
+        <Field label="What needs fixing? (optional – kept in the history)" multiline rows={2} value={comments} onChange={setComments} />
       </Modal>
 
       <Modal open={modal === 'complete'} title="Mark job completed" onClose={() => setModal(null)} size="sm"

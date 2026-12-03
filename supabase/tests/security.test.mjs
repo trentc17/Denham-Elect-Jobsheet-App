@@ -425,3 +425,23 @@ test('team drafts: everyone sees them, anyone can take one over, then it moves',
   const { data: list2 } = await A.rpc('team_drafts');
   assert.ok(!list2.find(d => d.id === id), 'no longer a draft');
 });
+
+test('reopening a completed job: administrators only, completed jobs only', async () => {
+  const A = users.elecA.client, Ad = users.admin.client;
+  const id = randomUUID();
+  assert.ifError((await A.rpc('save_job', { p_job: sampleJob(id, { declaration: true }) })).error);
+  assert.ifError((await A.rpc('submit_job', { p_job_id: id })).error);
+  const early = await Ad.rpc('reopen_job', { p_job_id: id });
+  assert.ok(early.error, 'only completed jobs can be reopened');
+  assert.ifError((await Ad.rpc('approve_job', { p_job_id: id })).error);
+  assert.ifError((await Ad.rpc('complete_job', { p_job_id: id })).error);
+  const byElec = await A.rpc('reopen_job', { p_job_id: id, p_comments: 'x' });
+  assert.ok(byElec.error, 'electricians cannot reopen');
+  const { data, error } = await Ad.rpc('reopen_job', { p_job_id: id, p_comments: 'Wrong rate' });
+  assert.ifError(error);
+  assert.equal(data.status, 'approved');
+  const { data: row } = await Ad.from('jobs').select('status, completed_at').eq('id', id).single();
+  assert.deepEqual(row, { status: 'approved', completed_at: null });
+  const { data: reviews } = await Ad.from('job_reviews').select('action, comments').eq('job_id', id);
+  assert.ok(reviews.some(r => r.action === 'reopened' && r.comments === 'Wrong rate'));
+});

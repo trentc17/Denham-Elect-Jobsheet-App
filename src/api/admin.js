@@ -132,6 +132,7 @@ export async function saveJobPricing(jobId, pricing, materialPrices, totals, mat
 export const startReview = id => supabase.rpc('start_review', { p_job_id: id }).then(unwrap);
 export const returnJob = (id, comments) => supabase.rpc('return_job', { p_job_id: id, p_comments: comments }).then(unwrap);
 export const completeJob = id => supabase.rpc('complete_job', { p_job_id: id }).then(unwrap);
+export const reopenJob = (id, comments) => supabase.rpc('reopen_job', { p_job_id: id, p_comments: comments || '' }).then(unwrap);
 
 async function uploadApprovedPdf(jobId, blob) {
   const path = `${jobId}/approved/approved-${Date.now()}.pdf`;
