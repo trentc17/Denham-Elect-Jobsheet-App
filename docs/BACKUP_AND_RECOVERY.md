@@ -16,7 +16,7 @@
 2. **Off-site nightly backup (included, optional, works on the Free plan)** – `.github/workflows/backup.yml` dumps the database and downloads every stored file each night, kept for 30 days as a private GitHub artifact. To switch it on, add these *repository secrets* (GitHub → Settings → Secrets and variables → Actions):
    - `SUPABASE_DB_URL` – *Supabase → Connect → Session pooler* connection string, with your database password
    - `SUPABASE_URL` – `https://kbpoxtqgpxhupmgcqesa.supabase.co`
-   - `SUPABASE_SERVICE_ROLE_KEY` – *Project Settings → API Keys → secret key*
+   - `SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY)` – *Project Settings → API Keys → secret key*
 
    Backups contain customers' personal information. Keep the repository private.
 3. **Manual backup** – any time, from a computer:

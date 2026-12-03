@@ -451,3 +451,40 @@ test('reopening a completed job: administrators only, completed jobs only', asyn
   const { data: reviews } = await Ad.from('job_reviews').select('action, comments').eq('job_id', id);
   assert.ok(reviews.some(r => r.action === 'reopened' && r.comments === 'Wrong rate'));
 });
+
+test('suggestions and dashboard summary', async () => {
+  const A = users.elecA.client, B = users.elecB.client, Ad = users.admin.client;
+  const id = randomUUID();
+  const mat = { id: randomUUID(), quantity: '2', description: `Zeta RCBO ${id.slice(0, 6)}`, supplier: 'Rexel' };
+  assert.ifError((await A.rpc('save_job', { p_job: sampleJob(id, {
+    details: { ...sampleJob(id).details, clientOrder: `Acme Mining ${id.slice(0, 6)}`, address: '7 Pit Rd', email: 'ops@acme.test' },
+    materials: [mat], declaration: true,
+  }) })).error);
+
+  // Another electrician gets the customer and material as suggestions (not the job itself)
+  const { data: cust, error: ce } = await B.rpc('customer_suggestions');
+  assert.ifError(ce);
+  const c = cust.find(x => x.client_order === `Acme Mining ${id.slice(0, 6)}`);
+  assert.deepEqual([c.address, c.email], ['7 Pit Rd', 'ops@acme.test']);
+  const { data: mats } = await B.rpc('material_suggestions');
+  assert.equal(mats.find(m => m.description === mat.description)?.supplier, 'Rexel');
+  const anon = createClient(URL, ANON, { auth: { persistSession: false } });
+  assert.ok(!(await anon.rpc('customer_suggestions')).data?.length, 'anonymous: nothing');
+
+  // Remembered prices: administrators only
+  assert.ifError((await A.rpc('submit_job', { p_job_id: id })).error);
+  assert.ifError((await Ad.from('job_material_prices').upsert({ material_id: mat.id, job_id: id, unit_cost_ex_gst: 42.5 })).error);
+  const { data: last, error: le } = await Ad.rpc('last_material_prices');
+  assert.ifError(le);
+  assert.equal(Number(last.find(l => l.description === mat.description).unit_cost_ex_gst), 42.5);
+  assert.ok((await A.rpc('last_material_prices')).error, 'electricians cannot read prices');
+
+  // Dashboard summary counts a job completed this week
+  const before = (await Ad.rpc('dashboard_summary')).data;
+  assert.ifError((await Ad.from('job_pricing').upsert({ job_id: id, total_inc_gst: 100, gst_rate: 0.1 })).error);
+  assert.ifError((await Ad.rpc('approve_job', { p_job_id: id })).error);
+  const after = (await Ad.rpc('dashboard_summary')).data;
+  assert.equal(after.week.completed, before.week.completed + 1);
+  assert.equal(Number(after.week.totalIncGst), Number(before.week.totalIncGst) + 100);
+  assert.ok((await A.rpc('dashboard_summary')).error, 'electricians cannot see the summary');
+});

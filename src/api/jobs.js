@@ -53,6 +53,26 @@ export async function listTeam() {
   }
 }
 
+/** Call a list-returning function, caching the result on the device for offline use. */
+async function cachedRpc(fn, cacheKey) {
+  try {
+    const rows = unwrap(await supabase.rpc(fn));
+    try { localStorage.setItem(cacheKey, JSON.stringify(rows)); } catch { /* storage unavailable */ }
+    return rows;
+  } catch (e) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+      if (Array.isArray(cached)) return cached;
+    } catch { /* storage unavailable */ }
+    throw e;
+  }
+}
+
+/** Past customers (client_order, address, email), for suggestions while typing. */
+export const customerSuggestions = () => cachedRpc('customer_suggestions', 'denham-customers');
+/** Materials used before (description, supplier, uses), most used first. */
+export const materialSuggestions = () => cachedRpc('material_suggestions', 'denham-materials');
+
 export async function getAppSettings() {
   const { data } = await supabase.from('app_settings').select('*').maybeSingle();
   return data || { company_name: 'Denham Electrical Pty Ltd', licence_number: 'EC15143', abn: '', terms_text: '' };

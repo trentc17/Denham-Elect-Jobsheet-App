@@ -98,14 +98,14 @@ const DrawingCanvas = forwardRef(function DrawingCanvas(
     },
     hasNewStrokes: () => dirty.current,
     markEmitted(v) { emitted.current = v; },
-    toDataURL({ background = '#ffffff' } = {}) {
+    toDataURL({ background = '#ffffff', type = 'image/png', quality } = {}) {
       const out = document.createElement('canvas');
       out.width = width;
       out.height = height;
       const ctx = out.getContext('2d');
       if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, width, height); }
       ctx.drawImage(canvasRef.current, 0, 0);
-      return out.toDataURL('image/png');
+      return out.toDataURL(type, quality);
     },
   }), [width, height]);
 

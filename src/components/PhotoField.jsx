@@ -5,10 +5,12 @@ import PrivateImage from './PrivateImage';
 import { compressImage } from '../lib/images';
 import { uid } from '../lib/jobModel';
 import { useToast } from './Toast';
+import PhotoAnnotator from './PhotoAnnotator';
 
 export default function PhotoField({ photos, onChange, disabled, max = 20 }) {
   const input = useRef(null);
   const [busy, setBusy] = useState(false);
+  const [drawing, setDrawing] = useState(null); // photo being drawn on
   const toast = useToast();
 
   const add = async e => {
@@ -48,6 +50,9 @@ export default function PhotoField({ photos, onChange, disabled, max = 20 }) {
                     aria-label={`Caption for photo ${i + 1}`}
                     onChange={e => onChange(photos.map(x => (x.id === p.id ? { ...x, caption: e.target.value } : x)))}
                   />
+                  <button type="button" className="photo-draw" aria-label={`Draw on photo ${i + 1}`} onClick={() => setDrawing(p)}>
+                    <Icon name="pen" size={15} /> <span>Draw</span>
+                  </button>
                   <button type="button" className="photo-remove" aria-label={`Remove photo ${i + 1}`}
                     onClick={() => onChange(photos.filter(x => x.id !== p.id))}>
                     <Icon name="x" size={16} />
@@ -67,6 +72,18 @@ export default function PhotoField({ photos, onChange, disabled, max = 20 }) {
         </>
       )}
       {disabled && !photos.length && <p className="muted">No photos attached.</p>}
+      {drawing && (
+        <PhotoAnnotator
+          photo={drawing}
+          onClose={() => setDrawing(null)}
+          onSave={dataUrl => {
+            // A new id so the marked-up copy is stored as a fresh file.
+            onChange(photos.map(x => (x.id === drawing.id ? { ...x, id: uid(), path: dataUrl } : x)));
+            setDrawing(null);
+            toast.success('Drawing saved on the photo.');
+          }}
+        />
+      )}
     </div>
   );
 }

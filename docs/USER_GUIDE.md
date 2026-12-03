@@ -12,9 +12,10 @@ The job sheet follows the paper form in three steps:
    - **Labour:** pick each person from the **Name** list (or *Someone else…* to type a name). Type start and finish times with the number pad (730 for 7:30) and tap **am** or **pm** (it guesses: 6–11 am, 12–5 pm). The PDF prints times as am/pm. Total hours work themselves out from start, finish and travel. Travel can be typed freely – write *inc* (e.g. "0.5 (inc)") when it's already included in the times, so it isn't added twice.
    - **Jobs over several days:** tap **Add another day** – the same people are copied onto the next day with blank times, under a *Day 2* heading. Fill in their times, remove anyone who wasn't there, or change any date.
    - **Labour hours** fill in automatically: each person's hours go on their line (Tradesman, Senior Apprentice or Junior Apprentice) from the job role the office has given them. Lines nobody worked stay blank.
+   - **Client name** suggests past customers as you type – pick one and the address and email fill in too. **Materials** suggest items used before (and fill in the usual supplier).
    - **Sundries** are flat charges (parking, call-out and so on): add a line and enter the dollar amount excluding GST. They're added to the total before GST.
    - Material prices are filled in by the office.
-2. **Installation checks** – tap **OK** or **N/A** for each of the 28 items; enter the earth resistance, earth fault loop, RCD trip time and MEN readings beside their items; add comments; draw the site map with your finger (or draw over a photo); add photos.
+2. **Installation checks** – tap **OK** or **N/A** for each of the 28 items; enter the earth resistance, earth fault loop, RCD trip time and MEN readings beside their items; add comments; draw the site map with your finger (or draw over a photo); add photos (tap **Draw** on a photo to circle a fault or add an arrow).
 3. **Review and submission** – check the summary, fix anything listed under *Before you submit*, have the client read the declaration, get the client to sign (**Denham to sign** is optional), tick the confirmation and tap **Submit job**. *Preview PDF* shows exactly what the office will receive.
 
 **Team drafts:** drafts started by anyone else appear under *Team drafts* on your home screen. Tap **Take over** to make one yours, finish it and submit it (the person who started it can no longer edit it, and the hand-over is recorded in the job's history). Drafts only appear here once they've synced – a draft saved only on someone's phone without signal can't be seen until they're back online.
@@ -25,10 +26,12 @@ After submitting, the job is locked. If the office needs a change it appears und
 
 **Dashboard** – jobs grouped as *Drafts in progress* (started by anyone, not yet submitted – open one and use **Take over and finish** to complete it yourself), *New submissions*, *Awaiting review*, *Returned for correction*, *Completed*. Search by invoice number, customer, address or tradesman, and filter by electrician and date.
 
+**Summary** – the top of the dashboard shows this week and month: completed jobs and their value (inc GST), jobs submitted, and jobs waiting for review; *Show this month by electrician* breaks it down.
+
 **Reviewing a job** – opening a new submission moves it to *Awaiting review*.
 - *Job sheet* – the complete sheet and test results.
 - *Correct* – fix anything the electrician entered. Every change is recorded; the original submission is always kept.
-- *Pricing* – enter the **Invoice #** (printed next to the logo on the priced PDF), then the **cost of one item, excluding GST** for each material – the line total (quantity × cost) is worked out. Hourly rates come from *Settings → Hourly rates* automatically, and a labour line nobody worked stays blank. Sundries come from the job sheet (ex GST) and are added to the total before GST. Disposal or recycling is charged as a material line (add one on the *Correct* tab if needed). Then **Save pricing**.
+- *Pricing* – enter the **Invoice #** (printed next to the logo on the priced PDF), then the **cost of one item, excluding GST** for each material (items priced before are filled in with their last price – check them) – the line total (quantity × cost) is worked out. Hourly rates come from *Settings → Hourly rates* automatically, and a labour line nobody worked stays blank. Sundries come from the job sheet (ex GST) and are added to the total before GST. Disposal or recycling is charged as a material line (add one on the *Correct* tab if needed). Then **Save pricing**.
 - *History* – timeline, every submitted version, and the full change log.
 
 **Return to electrician** with a comment, or **Approve** – this completes the job and creates the final priced PDF, stored against it. In *Documents*, **Open** views a PDF and **Save** saves it to the device (or your chosen folder). *Regenerate final PDF* creates a new approved version after a pricing correction (older versions are kept).

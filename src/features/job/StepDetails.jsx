@@ -1,4 +1,4 @@
-import { Fragment, useId, useState } from 'react';
+import { Fragment, useId, useMemo, useState } from 'react';
 import { Field, Section, Button } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { blankLabour, blankMaterial, blankSundry, withAutoHours, shortName, labourForNextDay, labourDayNumbers, TRADE_ROLES } from '../../lib/jobModel';
@@ -6,6 +6,8 @@ import { sanitizeDecimal, formatCents, toCents, formatDate } from '../../lib/for
 import { computeHours } from './rows';
 import { useTeam } from './useTeam';
 import TimeField from './TimeField';
+import CustomerField from './CustomerField';
+import { useSuggestions } from './useSuggestions';
 
 const OTHER = '__other';
 const roleLabel = r => TRADE_ROLES.find(x => x.value === r)?.label;
@@ -79,6 +81,10 @@ function TradesmanField({ value, team, onChange, readOnly, error }) {
 export default function StepDetails({ job, update, editable, errors = {} }) {
   const d = job.details;
   const team = useTeam();
+  const { customers, materials } = useSuggestions(editable);
+  const materialListId = useId();
+  const supplierListId = useId();
+  const suppliers = useMemo(() => [...new Set(materials.map(m => m.supplier).filter(Boolean))], [materials]);
   const setDetail = (k, v) => update(j => ({ ...j, details: { ...j.details, [k]: v } }));
   const setHours = (k, v) => update(j => ({ ...j, hours: { ...j.hours, [k]: sanitizeDecimal(v) } }));
   const auto = (section, j) => (section === 'labour' ? withAutoHours(j, team) : j);
@@ -110,7 +116,9 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
       <Section title="Job details" subtitle="The header of the paper job sheet.">
         <div className="form-grid">
           <Field label="Meter #" value={d.meterNumber} onChange={v => setDetail('meterNumber', v)} readOnly={ro} autoComplete="off" />
-          <Field id="clientOrder" label="Client name / Order #" value={d.clientOrder} onChange={v => setDetail('clientOrder', v)} readOnly={ro} error={errors.clientOrder} required />
+          <CustomerField value={d.clientOrder} customers={customers} readOnly={ro} error={errors.clientOrder}
+            onChange={v => setDetail('clientOrder', v)}
+            onPick={c => update(j => ({ ...j, details: { ...j.details, clientOrder: c.client_order, address: c.address || j.details.address, email: c.email || j.details.email } }))} />
           <TradesmanField value={d.tradesperson} team={team} onChange={v => setDetail('tradesperson', v)} readOnly={ro} error={errors.tradesperson} />
           <Field label="Elect. Safety Cert. #" value={d.safetyCertificate} onChange={v => setDetail('safetyCertificate', v)} readOnly={ro} autoComplete="off" />
           <Field id="address" wide label="Job address" value={d.address} onChange={v => setDetail('address', v)} readOnly={ro} error={errors.address} required autoComplete="street-address" />
@@ -186,8 +194,13 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
             <div className="row-card" key={r.id}>
               <span className="row-num">Item {i + 1}</span>
               <Field label="Qty." value={r.quantity} onChange={v => setRow('materials', r.id, { quantity: v })} readOnly={ro} className="c-qty" />
-              <Field label="Materials used" value={r.description} onChange={v => setRow('materials', r.id, { description: v })} readOnly={ro} className="c-desc" />
-              <Field label="Supplier" value={r.supplier} onChange={v => setRow('materials', r.id, { supplier: v })} readOnly={ro} className="c-supplier" />
+              <Field label="Materials used" value={r.description} readOnly={ro} className="c-desc" list={materialListId} autoComplete="off"
+                onChange={v => {
+                  // Picking a known material fills in its usual supplier if none is entered
+                  const known = materials.find(m => m.description.toLowerCase() === v.trim().toLowerCase());
+                  setRow('materials', r.id, known && !r.supplier ? { description: v, supplier: known.supplier } : { description: v });
+                }} />
+              <Field label="Supplier" value={r.supplier} onChange={v => setRow('materials', r.id, { supplier: v })} readOnly={ro} className="c-supplier" list={supplierListId} autoComplete="off" />
               {editable && (
                 <button type="button" className="row-remove" onClick={() => removeRow('materials', r.id)} aria-label={`Remove material ${i + 1}`}>
                   <Icon name="trash" size={17} />
@@ -197,6 +210,9 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
           ))}
         </div>
         {editable && <Button icon="plus" onClick={() => addRow('materials', blankMaterial())}>Add material</Button>}
+        {editable && materials.length > 0 && <p className="muted small">Start typing a material to pick from ones used before.</p>}
+        <datalist id={materialListId}>{materials.map(m => <option key={m.description} value={m.description} />)}</datalist>
+        <datalist id={supplierListId}>{suppliers.map(s => <option key={s} value={s} />)}</datalist>
       </Section>
 
       <Section

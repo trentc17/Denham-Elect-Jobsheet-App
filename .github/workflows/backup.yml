@@ -1,8 +1,13 @@
 name: Nightly backup
 
-# Optional off-site backup in addition to Supabase's own backups.
-# Requires repository secrets SUPABASE_DB_URL, SUPABASE_URL and
-# SUPABASE_SERVICE_ROLE_KEY. Does nothing until they are set.
+# Nightly off-site backup of the database and all job files.
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     – Supabase → Connect → Session pooler connection string
+#                         (with your database password in it)
+#   SUPABASE_SECRET_KEY – Supabase → Project Settings → API Keys → secret key
+#                         (SUPABASE_SERVICE_ROLE_KEY also works)
+# Does nothing until SUPABASE_DB_URL is set. Each backup is kept for 14 days
+# as a downloadable zip under Actions → Nightly backup.
 # Backups contain customer personal information: keep this repository private.
 
 on:
@@ -32,12 +37,12 @@ jobs:
         if: steps.cfg.outputs.skip != 'true'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://kbpoxtqgpxhupmgcqesa.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: ./scripts/backup.sh backups
       - uses: actions/upload-artifact@v6
         if: steps.cfg.outputs.skip != 'true'
         with:
           name: denham-backup-${{ github.run_id }}
           path: backups
-          retention-days: 30
+          retention-days: 14

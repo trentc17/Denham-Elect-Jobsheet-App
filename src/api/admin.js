@@ -229,6 +229,9 @@ export async function deleteJob(jobId) {
   if (!rows.length) throw new Error('The job could not be deleted.');
 }
 
+export const lastMaterialPrices = () => supabase.rpc('last_material_prices').then(unwrap);
+export const dashboardSummary = () => supabase.rpc('dashboard_summary').then(unwrap);
+
 export const storageDetails = () => supabase.rpc('storage_details').then(unwrap);
 
 /** Remove files left behind by jobs that no longer exist. */

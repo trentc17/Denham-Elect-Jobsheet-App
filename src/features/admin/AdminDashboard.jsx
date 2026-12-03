@@ -5,6 +5,7 @@ import { friendlyError } from '../../api/errors';
 import { formatDate, formatDateTime } from '../../lib/format';
 import { StatusBadge, Spinner, EmptyState, Notice, Button } from '../../components/ui';
 import Icon from '../../components/Icon';
+import SummaryCard from './SummaryCard';
 
 const TABS = [
   { key: 'draft', label: 'Drafts in progress', icon: 'pen' },
@@ -85,6 +86,8 @@ export default function AdminDashboard() {
           <Link className="btn btn-secondary" to="/jobs/new"><Icon name="plus" /> <span>New job sheet</span></Link>
         </div>
       </div>
+
+      <SummaryCard refreshKey={counts} />
 
       <div className="stat-tabs" role="tablist" aria-label="Job status">
         {TABS.map(t => (
