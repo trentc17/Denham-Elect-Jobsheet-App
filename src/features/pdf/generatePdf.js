@@ -46,9 +46,11 @@ export async function generateJobPdf({ job, settings, totals = null, variant = '
   return pdf(doc).toBlob();
 }
 
-export function pdfFileName(job, variant) {
-  const who = (job.details.clientOrder || job.details.address || 'job').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-  return `${job.jobNumber || 'Job'}-${who}-${variant}.pdf`;
+/** e.g. "INV-1042 Smith Renovations 2026-12-03 approved.pdf" (invoice number when there is one). */
+export function pdfFileName(job, variant, invoiceNumber = '') {
+  const clean = v => String(v || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const who = clean(job.details.clientOrder || job.details.address || 'Job sheet').slice(0, 40);
+  return [clean(invoiceNumber).slice(0, 30), who, job.details.jobDate, variant].filter(Boolean).join(' ') + '.pdf';
 }
 
 /** Save/open a PDF Blob. Works on iPhone Safari (opens the share/preview sheet). */

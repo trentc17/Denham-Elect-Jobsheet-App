@@ -39,6 +39,8 @@ After submitting, the job is locked. If the office needs a change it appears und
 
 **Notifications** – *Settings → Notifications → Turn on notifications* on each phone or computer you want notified. You'll get a notification whenever an electrician submits or resubmits a job sheet; tapping it opens the job. On iPhone it only works in the installed app (Safari → *Share* → *Add to Home Screen*, then open the app from the DE icon) and needs iOS 16.4 or later. *Send a test* checks it's working.
 
+**Saving PDFs** – *Settings → Saving PDFs → Choose folder* (Chrome or Edge on a computer) to save every PDF you download straight into a folder such as your office *Job Sheets* folder. On iPhone, downloading opens the share sheet: tap *Save to Files* and pick the folder (it remembers the last one). PDF files are named by invoice number, customer and job date.
+
 **Staying signed in** – the app stays signed in on each device until you choose *Sign out* (tap your initials, top right). If a phone is lost or someone leaves, deactivate them on the *Users* page – they lose access straight away.
 
 **Users** – invite electricians and administrators, set each person's **job role** (Tradesman, Senior Apprentice, Junior Apprentice – this decides which labour line their hours go on), change access, deactivate leavers, send password resets.

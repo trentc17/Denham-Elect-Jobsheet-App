@@ -133,10 +133,10 @@ const chunk = (arr, n) => {
   return out.length ? out : [[]];
 };
 
-function Footer({ job, label }) {
+function Footer({ invoice, label }) {
   return (
     <View style={s.footer} fixed>
-      <Text>{[job.jobNumber, label].filter(Boolean).join(' · ')}</Text>
+      <Text>{[invoice && `Invoice ${invoice}`, label].filter(Boolean).join(' · ')}</Text>
       <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
     </View>
   );
@@ -161,7 +161,7 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
   const licence = settings.licence_number || 'EC15143';
 
   return (
-    <Document title={`Job sheet ${job.jobNumber || ''}`.trim()} author={company} subject="Job sheet and installation check" creator="Denham Electrical job sheet app">
+    <Document title={`Job sheet ${totals?.invoiceNumber || job.details.clientOrder || ''}`.trim()} author={company} subject="Job sheet and installation check" creator="Denham Electrical job sheet app">
       {/* ------------------------------ PAGE 1 ------------------------------ */}
       <Page size="A4" style={s.page}>
         {watermark ? <Text style={s.watermark} fixed>{watermark}</Text> : null}
@@ -186,7 +186,6 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
           </View>
           <View style={s.jobMeta}>
             <Text style={s.jobMetaTitle}>JOB SHEET</Text>
-            {job.jobNumber ? <Text style={s.jobMetaLine}>Job No. {job.jobNumber}</Text> : null}
             {d.jobDate ? <Text style={s.jobMetaLine}>Job date {formatDate(d.jobDate)}</Text> : null}
           </View>
         </View>
@@ -309,7 +308,7 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
             ))}
           </View>
         </View>
-        <Footer job={job} label={variantLabel} />
+        <Footer invoice={totals?.invoiceNumber} label={variantLabel} />
       </Page>
 
       {/* ------------------------------ PAGE 2 ------------------------------ */}
@@ -364,7 +363,7 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
           {job.map.notes ? <Text style={{ fontSize: 7.5, marginTop: 2 }}>{job.map.notes}</Text> : null}
           {images.map ? <Image src={images.map} style={s.mapImage} /> : null}
         </View>
-        <Footer job={job} label={variantLabel} />
+        <Footer invoice={totals?.invoiceNumber} label={variantLabel} />
       </Page>
 
       {/* ----------------------------- PHOTOS ------------------------------ */}
@@ -379,7 +378,7 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
               </View>
             ))}
           </View>
-          <Footer job={job} label={variantLabel} />
+          <Footer invoice={totals?.invoiceNumber} label={variantLabel} />
         </Page>
       )}
 
@@ -388,7 +387,7 @@ export default function JobSheetDocument({ job, settings = {}, images = {}, tota
         <Page size="A4" style={[s.page, s.page2]}>
           <Text style={s.sectionTitle}>Terms and Conditions of Trade – {company}</Text>
           <Text style={{ fontSize: 7.5, lineHeight: '10.5pt' }}>{settings.terms_text}</Text>
-          <Footer job={job} label={variantLabel} />
+          <Footer invoice={totals?.invoiceNumber} label={variantLabel} />
         </Page>
       ) : null}
     </Document>

@@ -290,6 +290,8 @@ test('administrator approves, the priced PDF is stored, and the job is completed
   for (const expected of ['Compulsory Installation Check and Test Sheet', 'M-778900', '$1,248.50', '$1,135.00', '$113.50', '$200.00', '$50.00', 'INV-1001', 'Sundries – Parking', 'Sam S.', 'Alex V.', 'RCBO 20A 30mA', 'Pat Client', '0.5Ω']) {
     assert.ok(text.includes(expected), `approved PDF contains "${expected}"`);
   }
+  assert.ok(text.includes('Invoice INV-1001'), 'footer shows the invoice number');
+  assert.ok(!/Job No\.|DE-\d{5}/.test(text), 'no internal job number on the PDF');
   const pages = execFileSync('pdfinfo', [out]).toString().match(/Pages:\s+(\d+)/)[1];
   assert.equal(Number(pages), 3, 'job sheet, check sheet and photo page');
 
@@ -299,8 +301,8 @@ test('administrator approves, the priced PDF is stored, and the job is completed
   await a.getByRole('button', { name: 'Free up space' }).click();
   const remove = a.getByRole('button', { name: 'Remove photos and PDFs' });
   assert.equal(await remove.isDisabled(), true, 'must confirm the PDF is saved first');
-  const [dl] = await Promise.all([a.waitForEvent('popup').catch(() => null), a.getByRole('button', { name: 'Download approved PDF' }).click()]);
-  await dl?.close();
+  const [dl] = await Promise.all([a.waitForEvent('download'), a.getByRole('button', { name: 'Download approved PDF' }).click()]);
+  assert.match(dl.suggestedFilename(), /^INV-1001 .+ approved\.pdf$/, 'PDF named by invoice number');
   await a.getByLabel("I've saved the approved PDF to the office computer.").check();
   await remove.click();
   await a.getByText(/Space freed – \d+ files? removed from the cloud/).waitFor({ timeout: 20000 });
