@@ -26,7 +26,7 @@ After submitting, the job is locked. If the office needs a change it appears und
 
 **Dashboard** – jobs grouped as *Drafts in progress* (started by anyone, not yet submitted – open one and use **Take over and finish** to complete it yourself), *New submissions*, *Awaiting review*, *Returned for correction*, *Completed*. Search by invoice number, customer, address or tradesman, and filter by electrician and date.
 
-**Summary** – the top of the dashboard shows this week and month: completed jobs and their value (inc GST), jobs submitted, and jobs waiting for review; *Show this month by electrician* breaks it down.
+**Summary** – the top of the dashboard shows how many job sheets were submitted this week and this month, and how many are waiting for review.
 
 **Reviewing a job** – opening a new submission moves it to *Awaiting review*.
 - *Job sheet* – the complete sheet and test results.
