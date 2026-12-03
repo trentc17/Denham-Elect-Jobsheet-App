@@ -387,3 +387,41 @@ test('job roles, team list, labour links, sundries and invoice number', async ()
   const { data: hidden } = await A.from('job_pricing').select('invoice_number').eq('job_id', id);
   assert.equal(hidden.length, 0, 'electrician cannot read the invoice number');
 });
+
+test('team drafts: everyone sees them, anyone can take one over, then it moves', async () => {
+  const A = users.elecA.client, B = users.elecB.client;
+  const id = randomUUID();
+  assert.ifError((await A.rpc('save_job', { p_job: sampleJob(id) })).error);
+
+  // B can't read A's draft directly, but sees it in the team list
+  const { data: direct } = await B.from('jobs').select('id').eq('id', id);
+  assert.equal(direct.length, 0);
+  const { data: list, error } = await B.rpc('team_drafts');
+  assert.ifError(error);
+  const row = list.find(d => d.id === id);
+  assert.ok(row, 'draft listed for the team');
+  assert.equal(row.created_by, users.elecA.id);
+  assert.deepEqual(Object.keys(row).sort(), ['address', 'client_order', 'created_by', 'creator_name', 'id', 'job_date', 'job_number', 'updated_at']);
+  const anon = createClient(URL, ANON, { auth: { persistSession: false } });
+  const { data: anonList } = await anon.rpc('team_drafts');
+  assert.ok(!anonList?.length, 'anonymous visitors see nothing');
+
+  // B takes it over: B can now edit and submit; A can't edit any more
+  const { data: took, error: te } = await B.rpc('take_over_draft', { p_job_id: id });
+  assert.ifError(te);
+  assert.equal(took.alreadyYours, false);
+  const { data: mine } = await B.rpc('get_job', { p_job_id: id });
+  assert.equal(mine.createdBy, users.elecB.id);
+  const aSave = await A.rpc('save_job', { p_job: sampleJob(id, { declaration: true }) });
+  assert.ok(aSave.error, 'previous owner can no longer save');
+  assert.ifError((await B.rpc('save_job', { p_job: sampleJob(id, { declaration: true }) })).error);
+  const { data: reviews } = await B.from('job_reviews').select('action, comments').eq('job_id', id);
+  assert.ok(reviews.some(r => r.action === 'taken_over' && /^Taken over from \S/.test(r.comments)), 'recorded in history: ' + JSON.stringify(reviews));
+  assert.ifError((await B.rpc('submit_job', { p_job_id: id })).error);
+
+  // Submitted jobs can't be taken over
+  const again = await A.rpc('take_over_draft', { p_job_id: id });
+  assert.ok(again.error);
+  const { data: list2 } = await A.rpc('team_drafts');
+  assert.ok(!list2.find(d => d.id === id), 'no longer a draft');
+});

@@ -17,11 +17,13 @@ The job sheet follows the paper form in three steps:
 2. **Installation checks** – tap **OK** or **N/A** for each of the 28 items; enter the earth resistance, earth fault loop, RCD trip time and MEN readings beside their items; add comments; draw the site map with your finger (or draw over a photo); add photos.
 3. **Review and submission** – check the summary, fix anything listed under *Before you submit*, have the client read the declaration, get the client to sign (**Denham to sign** is optional), tick the confirmation and tap **Submit job**. *Preview PDF* shows exactly what the office will receive.
 
+**Team drafts:** drafts started by anyone else appear under *Team drafts* on your home screen. Tap **Take over** to make one yours, finish it and submit it (the person who started it can no longer edit it, and the hand-over is recorded in the job's history). Drafts only appear here once they've synced – a draft saved only on someone's phone without signal can't be seen until they're back online.
+
 After submitting, the job is locked. If the office needs a change it appears under **Needs your attention** with their comments – fix it and submit again.
 
 ## Office (administrators)
 
-**Dashboard** – jobs grouped as *New submissions*, *Awaiting review*, *Returned for correction*, *Approved* and *Completed*. Search by job number, customer, address or tradesman, and filter by electrician and date.
+**Dashboard** – jobs grouped as *Drafts in progress* (started by anyone, not yet submitted – open one and use **Take over and finish** to complete it yourself), *New submissions*, *Awaiting review*, *Returned for correction*, *Approved* and *Completed*. Search by job number, customer, address or tradesman, and filter by electrician and date.
 
 **Reviewing a job** – opening a new submission moves it to *Awaiting review*.
 - *Job sheet* – the complete sheet and test results.

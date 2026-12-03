@@ -12,7 +12,7 @@ import { useToast } from '../../components/Toast';
 import { jobTitle, validateForSubmit } from '../../lib/jobModel';
 import { computeTotals } from '../../lib/pricing';
 import { formatDateTime, formatCents, formatBytes } from '../../lib/format';
-import { getAppSettings } from '../../api/jobs';
+import { getAppSettings, takeOverDraft } from '../../api/jobs';
 import {
   startReview, returnJob, approveJob, completeJob, addApprovedPdf,
   getJobPricing, saveJobPricing, getPricingSettings,
@@ -241,7 +241,15 @@ export default function AdminJobPage() {
       </div>
 
       {s === 'returned' && <Notice tone="warn" icon="alert" title="Returned to the electrician"><p className="prewrap">{job.returnComments}</p></Notice>}
-      {s === 'draft' && <Notice tone="info" icon="clock">The electrician is still working on this job sheet. It hasn't been submitted.</Notice>}
+      {s === 'draft' && (
+        <Notice tone="info" icon="clock" title="Draft – not submitted yet">
+          {job.creatorName || 'Someone'} started this job sheet. To finish and submit it yourself, take it over.
+          {job.createdBy !== user.id && (
+            <div><Button size="sm" icon="user" onClick={() => setModal('takeover')}>Take over and finish</Button></div>
+          )}
+          {job.createdBy === user.id && <div><Link className="btn btn-secondary btn-sm" to={`/jobs/${job.id}`}>Continue this job sheet</Link></div>}
+        </Notice>
+      )}
 
       <div className="admin-grid">
         <div className="admin-main">
@@ -370,6 +378,25 @@ export default function AdminJobPage() {
           <input type="checkbox" checked={savedLocally} onChange={e => setSavedLocally(e.target.checked)} />
           <span>I've saved the approved PDF to the office computer.</span>
         </label>
+      </Modal>
+
+      <Modal open={modal === 'takeover'} title="Take over this draft?" onClose={() => setModal(null)} size="sm"
+        footer={<>
+          <Button onClick={() => setModal(null)}>No</Button>
+          <Button variant="primary" icon="user" loading={busy === 'takeover'} onClick={async () => {
+            if (busy) return;
+            setBusy('takeover');
+            try {
+              await takeOverDraft(job.id);
+              toast.success('Draft taken over – it’s now yours to finish.');
+              navigate(`/jobs/${job.id}`, { replace: true });
+            } catch (e) {
+              toast.error(friendlyError(e));
+              setBusy('');
+            }
+          }}>Yes, take over</Button>
+        </>}>
+        <p>You'll become the owner of <strong>{job.jobNumber} · {jobTitle(job)}</strong> so you can finish and submit it. {job.creatorName || 'The person who started it'} won't be able to edit it any more. This is recorded in the job's history.</p>
       </Modal>
 
       <Modal open={modal === 'delete'} title="Are you sure you want to delete this job?" onClose={() => setModal(null)} size="sm"

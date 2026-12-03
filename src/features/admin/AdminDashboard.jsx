@@ -7,6 +7,7 @@ import { StatusBadge, Spinner, EmptyState, Notice, Button } from '../../componen
 import Icon from '../../components/Icon';
 
 const TABS = [
+  { key: 'draft', label: 'Drafts in progress', icon: 'pen' },
   { key: 'submitted', label: 'New submissions', icon: 'send' },
   { key: 'in_review', label: 'Awaiting review', icon: 'eye' },
   { key: 'returned', label: 'Returned for correction', icon: 'alert' },
@@ -15,7 +16,6 @@ const TABS = [
 ];
 const MORE = [
   { key: 'all', label: 'All submitted jobs' },
-  { key: 'draft', label: 'Drafts in progress' },
 ];
 
 export default function AdminDashboard() {
@@ -127,10 +127,11 @@ export default function AdminDashboard() {
       </div>
 
       {error && <Notice tone="danger" icon="alert">{error}</Notice>}
+      {status === 'draft' && jobs?.length > 0 && <p className="muted small">Job sheets started by anyone that haven't been submitted yet. Open one to view it, or <strong>take it over</strong> to finish and submit it yourself.</p>}
 
       {!jobs ? <Spinner label="Loading jobs…" /> : jobs.length === 0 ? (
         <EmptyState icon="file" title={filtersActive ? 'No jobs match these filters' : 'Nothing here right now'}>
-          {filtersActive ? 'Try a different search or date range.' : 'Jobs appear here as electricians submit them.'}
+          {filtersActive ? 'Try a different search or date range.' : status === 'draft' ? 'Job sheets that have been started but not submitted appear here.' : 'Jobs appear here as electricians submit them.'}
         </EmptyState>
       ) : (
         <div className="card table-card">

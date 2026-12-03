@@ -20,6 +20,16 @@ export async function listMyJobs(userId) {
     .order('updated_at', { ascending: false }));
 }
 
+/** Every draft on the team (anyone's), newest first. */
+export async function listTeamDrafts() {
+  return unwrap(await supabase.rpc('team_drafts'));
+}
+
+/** Become the owner of someone else's draft so you can finish and submit it. */
+export async function takeOverDraft(id) {
+  return unwrap(await supabase.rpc('take_over_draft', { p_job_id: id }));
+}
+
 export async function deleteDraft(id) {
   await removeJobFiles(id).catch(() => {}); // must run while the draft still exists
   const rows = unwrap(await supabase.from('jobs').delete().eq('id', id).eq('status', 'draft').select('id'));
