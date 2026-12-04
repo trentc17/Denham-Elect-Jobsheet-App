@@ -12,6 +12,7 @@ const AdminDashboard = lazy(() => import('./features/admin/AdminDashboard'));
 const AdminJobPage = lazy(() => import('./features/admin/AdminJobPage'));
 const UsersPage = lazy(() => import('./features/admin/UsersPage'));
 const SettingsPage = lazy(() => import('./features/admin/SettingsPage'));
+const MaintenancePage = lazy(() => import('./features/maintenance/MaintenancePage'));
 
 function AdminOnly({ children }) {
   const { isAdmin } = useAuth();
@@ -50,6 +51,7 @@ function Gate() {
           <Route path="/admin/jobs/:jobId" element={<AdminOnly><AdminJobPage /></AdminOnly>} />
           <Route path="/admin/users" element={<AdminOnly><UsersPage /></AdminOnly>} />
           <Route path="/admin/settings" element={<AdminOnly><SettingsPage /></AdminOnly>} />
+          <Route path="/maintenance" element={<MaintenancePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

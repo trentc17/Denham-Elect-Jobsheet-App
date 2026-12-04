@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { dashboardSummary } from '../../api/admin';
+import { dueThisMonthCount } from '../../api/maintenance';
 
 /** At a glance: job sheets submitted this week / month, and how many are waiting for review. */
 export default function SummaryCard({ refreshKey }) {
   const [d, setD] = useState(null);
-  useEffect(() => { dashboardSummary().then(setD).catch(() => {}); }, [refreshKey]);
+  const [mx, setMx] = useState(null);
+  useEffect(() => {
+    dashboardSummary().then(setD).catch(() => {});
+    dueThisMonthCount().then(setMx).catch(() => {});
+  }, [refreshKey]);
   if (!d) return null;
   const items = [
     ['Submitted this week', d.week.submitted],
@@ -20,6 +26,13 @@ export default function SummaryCard({ refreshKey }) {
             <strong className="summary-value">{value}</strong>
           </div>
         ))}
+        {mx !== null && (
+          <Link to="/maintenance" className="summary-item summary-link">
+            <span className="summary-label">Maintenance due</span>
+            <strong className="summary-value">{mx}</strong>
+            <span className="muted small">this month &amp; overdue →</span>
+          </Link>
+        )}
       </div>
     </section>
   );

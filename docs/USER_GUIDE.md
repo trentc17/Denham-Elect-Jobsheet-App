@@ -51,3 +51,13 @@ After submitting, the job is locked. If the office needs a change it appears und
 **Users** – invite electricians and administrators, set each person's **job role** (Tradesman, Senior Apprentice, Junior Apprentice – this decides which labour line their hours go on), change access, deactivate leavers, send password resets.
 
 **Settings** – hourly rates, company details (ABN, licence), Terms and Conditions of Trade, and importing jobs from the earlier version.
+
+## Maintenance schedule (everyone)
+
+Tap **Maintenance** (calendar icon) for emergency light testing, common area light checks and RCD testing.
+
+- **Due in this month** – everything due this month, with anything **overdue** above it. Tap **Tick off**, check the date done and tap **Yes, done**. If the site repeats (e.g. every 6 months), the next due date is added automatically. Use the arrows to look at other months; *Done in …* lists what was ticked off.
+- **Sites** – tabs for each type. Each site shows its dates: green ✓ = done, red = overdue, gold = due this month, white = coming up. Tap a date to change it, tick it off, untick it or remove it; **+ Date** adds one. Tap a site's name to rename it, change how often it's due, add notes or remove it. **Add site** adds a new one.
+- A date can be a whole month (tick *Just a month*) for checks logged as e.g. "Nov".
+- Reminders: the home screen and the dashboard show how many checks are due this month or overdue.
+

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { listMyJobs, listTeamDrafts, takeOverDraft } from '../../api/jobs';
+import { dueThisMonthCount } from '../../api/maintenance';
 import { friendlyError } from '../../api/errors';
 import { getLocal, localKeys } from '../../lib/localStore';
 import { formatDate, formatDateTime } from '../../lib/format';
@@ -68,6 +69,7 @@ export default function MyJobs() {
   const navigate = useNavigate();
   const toast = useToast();
   const [teamDrafts, setTeamDrafts] = useState([]);
+  const [mxDue, setMxDue] = useState(0);
   const [taking, setTaking] = useState(null);
   const [busy, setBusy] = useState(false);
   const [jobs, setJobs] = useState(null);
@@ -80,6 +82,7 @@ export default function MyJobs() {
     try {
       remote = await listMyJobs(user.id);
       listTeamDrafts().then(d => setTeamDrafts((d || []).filter(x => x.created_by !== user.id))).catch(() => {});
+      dueThisMonthCount().then(setMxDue).catch(() => {});
       setError('');
     } catch (e) {
       failed = true;
@@ -142,6 +145,13 @@ export default function MyJobs() {
       </div>
 
       {error && <Notice tone="warn" icon="cloudOff">{error} Showing jobs saved on this device.</Notice>}
+      {mxDue > 0 && (
+        <Link to="/maintenance" className="mx-reminder">
+          <Icon name="calendar" size={20} />
+          <span><strong>{mxDue} maintenance {mxDue === 1 ? 'check is' : 'checks are'} due</strong> this month or overdue – emergency lights, common area lights and RCD testing.</span>
+          <Icon name="chevronRight" size={18} />
+        </Link>
+      )}
 
       {!jobs ? <Spinner label="Loading your jobs…" /> : jobs.length === 0 ? (
         <EmptyState icon="file" title="No job sheets yet" action={<Link to="/jobs/new" className="btn btn-primary"><Icon name="plus" /> <span>Start your first job sheet</span></Link>}>

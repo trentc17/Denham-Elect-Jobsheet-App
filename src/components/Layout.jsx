@@ -38,11 +38,15 @@ export default function Layout({ children }) {
             {isAdmin ? (
               <>
                 <NavLink to="/admin" end><Icon name="grid" size={16} /><span>Dashboard</span></NavLink>
+                <NavLink to="/maintenance"><Icon name="calendar" size={16} /><span>Maintenance</span></NavLink>
                 <NavLink to="/admin/users"><Icon name="users" size={16} /><span>Users</span></NavLink>
                 <NavLink to="/admin/settings"><Icon name="settings" size={16} /><span>Settings</span></NavLink>
               </>
             ) : (
-              <NavLink to="/" end><Icon name="list" size={16} /><span>My jobs</span></NavLink>
+              <>
+                <NavLink to="/" end><Icon name="list" size={16} /><span>My jobs</span></NavLink>
+                <NavLink to="/maintenance"><Icon name="calendar" size={16} /><span>Maintenance</span></NavLink>
+              </>
             )}
           </nav>
           <div className="user-menu">
