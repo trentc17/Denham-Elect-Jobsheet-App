@@ -488,3 +488,37 @@ test('suggestions and dashboard summary', async () => {
   assert.equal(Number(after.week.totalIncGst), Number(before.week.totalIncGst) + 100);
   assert.ok((await A.rpc('dashboard_summary')).error, 'electricians cannot see the summary');
 });
+
+test('maintenance schedule: whole team can view, edit and tick off; next date is scheduled', async () => {
+  const A = users.elecA.client, B = users.elecB.client, Ad = users.admin.client;
+  const { data: item, error } = await A.from('maintenance_items')
+    .insert({ category: 'emergency_lights', name: `Test site ${randomUUID().slice(0, 6)}`, interval_months: 6 }).select().single();
+  assert.ifError(error);
+  const { data: d1 } = await A.from('maintenance_dates').insert({ item_id: item.id, due_date: '2027-03-21' }).select().single();
+
+  // Another electrician and the admin can see and edit it
+  const { data: seen } = await B.from('maintenance_items').select('id, dates:maintenance_dates(id)').eq('id', item.id).single();
+  assert.equal(seen.dates.length, 1);
+  assert.ifError((await Ad.from('maintenance_items').update({ name: 'Renamed site' }).eq('id', item.id)).error);
+
+  // Ticking off adds the next date (6 months later)
+  const { data: done, error: te } = await B.rpc('complete_maintenance', { p_date_id: d1.id, p_done_on: '2027-03-20' });
+  assert.ifError(te);
+  assert.equal(done.nextDue, '2027-09-21');
+  const { data: dates } = await A.from('maintenance_dates').select('due_date, done_on').eq('item_id', item.id).order('due_date');
+  assert.deepEqual(dates, [{ due_date: '2027-03-21', done_on: '2027-03-20' }, { due_date: '2027-09-21', done_on: null }]);
+  // Ticking again doesn't add a second future date
+  await B.rpc('complete_maintenance', { p_date_id: d1.id, p_done_on: '2027-03-20' });
+  const { count } = await A.from('maintenance_dates').select('id', { count: 'exact', head: true }).eq('item_id', item.id);
+  assert.equal(count, 2);
+
+  // Outsiders see nothing and can't add anything
+  const anon = createClient(URL, ANON, { auth: { persistSession: false } });
+  const { data: anonRows } = await anon.from('maintenance_items').select('id');
+  assert.equal(anonRows?.length || 0, 0);
+  assert.ok((await anon.from('maintenance_items').insert({ category: 'rcd', name: 'x' })).error);
+
+  assert.ifError((await A.from('maintenance_items').delete().eq('id', item.id)).error);
+  const { count: left } = await Ad.from('maintenance_dates').select('id', { count: 'exact', head: true }).eq('item_id', item.id);
+  assert.equal(left, 0, 'dates removed with the site');
+});
