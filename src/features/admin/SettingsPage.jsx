@@ -8,23 +8,25 @@ import { sanitizeDecimal } from '../../lib/format';
 import NotificationsCard from './NotificationsCard';
 import StorageCard from './StorageCard';
 import SaveFolderCard from './SaveFolderCard';
+import { useAuth } from '../../auth/AuthProvider';
 
 const str = v => (v === null || v === undefined ? '' : String(v));
 
 export default function SettingsPage() {
   const toast = useToast();
+  const { canSeePricing } = useAuth();
   const [rates, setRates] = useState(null);
   const [company, setCompany] = useState(null);
   const [busy, setBusy] = useState('');
 
   useEffect(() => {
-    getPricingSettings().then(r => setRates({
+    if (canSeePricing) getPricingSettings().then(r => setRates({
       tradesman_rate: str(r.tradesman_rate), senior_apprentice_rate: str(r.senior_apprentice_rate),
       apprentice_rate: str(r.apprentice_rate),
       gst_pct: str(Math.round(Number(r.gst_rate) * 10000) / 100),
     })).catch(e => toast.error(friendlyError(e)));
     getAppSettings().then(setCompany).catch(() => {});
-  }, [toast]);
+  }, [toast, canSeePricing]);
 
   const n = v => (v === '' ? 0 : Number(v));
 
@@ -56,7 +58,7 @@ export default function SettingsPage() {
     } catch (e) { toast.error(friendlyError(e)); } finally { setBusy(''); }
   }
 
-  if (!rates || !company) return <Spinner />;
+  if ((canSeePricing && !rates) || !company) return <Spinner />;
   const setR = k => v => setRates(r => ({ ...r, [k]: sanitizeDecimal(v) }));
   const setC = k => v => setCompany(c => ({ ...c, [k]: v }));
 
@@ -70,15 +72,17 @@ export default function SettingsPage() {
 
       <SaveFolderCard />
 
-      <Section title="Hourly rates" subtitle="Filled in automatically when pricing every job (you can still change them on a job). Only administrators can see these.">
-        <div className="form-grid form-grid-3">
-          <Field label="Tradesman ($/hr ex GST)" value={rates.tradesman_rate} onChange={setR('tradesman_rate')} inputMode="decimal" />
-          <Field label="Senior apprentice ($/hr ex GST)" value={rates.senior_apprentice_rate} onChange={setR('senior_apprentice_rate')} inputMode="decimal" />
-          <Field label="Junior apprentice ($/hr ex GST)" value={rates.apprentice_rate} onChange={setR('apprentice_rate')} inputMode="decimal" />
-          <Field label="GST (%)" value={rates.gst_pct} onChange={setR('gst_pct')} inputMode="decimal" />
-        </div>
-        <div className="toolbar end"><Button variant="primary" onClick={saveRates} loading={busy === 'rates'}>Save rates</Button></div>
-      </Section>
+      {canSeePricing && (
+        <Section title="Hourly rates" subtitle="Filled in automatically when pricing every job (you can still change them on a job). Only administrators can see these.">
+          <div className="form-grid form-grid-3">
+            <Field label="Tradesman ($/hr ex GST)" value={rates.tradesman_rate} onChange={setR('tradesman_rate')} inputMode="decimal" />
+            <Field label="Senior apprentice ($/hr ex GST)" value={rates.senior_apprentice_rate} onChange={setR('senior_apprentice_rate')} inputMode="decimal" />
+            <Field label="Junior apprentice ($/hr ex GST)" value={rates.apprentice_rate} onChange={setR('apprentice_rate')} inputMode="decimal" />
+            <Field label="GST (%)" value={rates.gst_pct} onChange={setR('gst_pct')} inputMode="decimal" />
+          </div>
+          <div className="toolbar end"><Button variant="primary" onClick={saveRates} loading={busy === 'rates'}>Save rates</Button></div>
+        </Section>
+      )}
 
       <Section title="Company details" subtitle="Printed on every job sheet PDF.">
         <div className="form-grid">

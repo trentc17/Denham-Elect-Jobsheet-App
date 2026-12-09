@@ -20,7 +20,7 @@ The job sheet follows the paper form in three steps:
 
 **Team drafts:** drafts started by anyone else appear under *Team drafts* on your home screen. Tap **Take over** to make one yours, finish it and submit it (the person who started it can no longer edit it, and the hand-over is recorded in the job's history). Drafts only appear here once they've synced – a draft saved only on someone's phone without signal can't be seen until they're back online.
 
-After submitting, the job is locked. If the office needs a change it appears under **Needs your attention** with their comments – fix it and submit again.
+After submitting you can still fix mistakes until the office approves the job: open it and tap **Fix a mistake**, make the change (it saves automatically and the office sees it flagged as *Edited*), then tap **Finished**. If the office needs a change it appears under **Needs your attention** with their comments – fix it and submit again. Once approved, ask the office to reopen it.
 
 ## Office (administrators)
 
@@ -47,6 +47,8 @@ After submitting, the job is locked. If the office needs a change it appears und
 **Saving PDFs** – *Settings → Saving PDFs → Choose folder* (Chrome or Edge on a computer) to save every PDF you download straight into a folder such as your office *Job Sheets* folder. On iPhone, downloading opens the share sheet: tap *Save to Files* and pick the folder (it remembers the last one). PDF files are named by invoice number, customer and job date.
 
 **Staying signed in** – the app stays signed in on each device until you choose *Sign out* (tap your initials, top right). If a phone is lost or someone leaves, deactivate them on the *Users* page – they lose access straight away.
+
+**Admins without prices** – on *Users*, an administrator who can see prices can set another administrator to **Prices hidden**. They keep every admin control (reviewing, correcting, returning, reopening, deleting, users, settings, maintenance, storage) but see no pricing, totals, hourly rates, invoice numbers or priced PDFs, and can't approve jobs. They can't switch it back on themselves.
 
 **Users** – invite electricians and administrators, set each person's **job role** (Tradesman, Senior Apprentice, Junior Apprentice – this decides which labour line their hours go on), change access, deactivate leavers, send password resets.
 

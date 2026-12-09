@@ -57,6 +57,8 @@ export function AuthProvider({ children }) {
     loading,
     recovery,
     isAdmin: profile?.role === 'admin' && profile?.active,
+    // Administrators can be set up without price access (managed on the Users page).
+    canSeePricing: profile?.role === 'admin' && profile?.active && profile?.can_see_pricing !== false,
     signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
     signOut: async () => {
       try { localStorage.removeItem('de-profile'); } catch { /* ignore */ }

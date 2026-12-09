@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { listJobs, statusCounts, listProfiles } from '../../api/admin';
+import { useAuth } from '../../auth/AuthProvider';
 import { friendlyError } from '../../api/errors';
 import { formatDate, formatDateTime } from '../../lib/format';
 import { StatusBadge, Spinner, EmptyState, Notice, Button } from '../../components/ui';
@@ -19,6 +20,7 @@ const MORE = [
 ];
 
 export default function AdminDashboard() {
+  const { canSeePricing } = useAuth();
   const [params, setParams] = useSearchParams();
   const status = params.get('status') || 'submitted';
   const [search, setSearch] = useState(params.get('q') || '');
@@ -110,7 +112,7 @@ export default function AdminDashboard() {
           <Icon name="search" />
           <input
             type="search"
-            placeholder="Search invoice number, customer, address or tradesman"
+            placeholder={canSeePricing ? 'Search invoice number, customer, address or tradesman' : 'Search customer, address or tradesman'}
             value={search}
             onChange={e => setSearch(e.target.value)}
             aria-label="Search jobs"
@@ -139,12 +141,12 @@ export default function AdminDashboard() {
         <div className="card table-card">
           <table className="table table-jobs">
             <thead>
-              <tr><th>Invoice #</th><th>Customer / address</th><th>Electrician</th><th>Job date</th><th>{status === 'draft' ? 'Last edited' : 'Submitted'}</th><th>Status</th></tr>
+              <tr>{canSeePricing && <th>Invoice #</th>}<th>Customer / address</th><th>Electrician</th><th>Job date</th><th>{status === 'draft' ? 'Last edited' : 'Submitted'}</th><th>Status</th></tr>
             </thead>
             <tbody>
               {jobs.map(j => (
                 <tr key={j.id}>
-                  <td data-label="Invoice #">{j.invoice_number ? <Link to={`/admin/jobs/${j.id}`} className="job-link">{j.invoice_number}</Link> : <span className="muted">—</span>}</td>
+                  {canSeePricing && <td data-label="Invoice #">{j.invoice_number ? <Link to={`/admin/jobs/${j.id}`} className="job-link">{j.invoice_number}</Link> : <span className="muted">—</span>}</td>}
                   <td data-label="Customer">
                     <Link to={`/admin/jobs/${j.id}`} className="cell-main">{j.client_order || 'No customer entered'}</Link>
                     <span className="muted small">{j.address}</span>
@@ -152,7 +154,12 @@ export default function AdminDashboard() {
                   <td data-label="Electrician">{j.creator?.full_name || j.creator?.email}</td>
                   <td data-label="Job date">{formatDate(j.job_date)}</td>
                   <td data-label={status === 'draft' ? 'Edited' : 'Submitted'}>{formatDateTime(status === 'draft' ? j.updated_at : j.submitted_at)}</td>
-                  <td data-label="Status"><StatusBadge status={j.status} /></td>
+                  <td data-label="Status">
+                    <StatusBadge status={j.status} />
+                    {j.edited_after_submit_at && j.submitted_at && j.edited_after_submit_at > j.submitted_at && ['submitted', 'in_review'].includes(j.status) && (
+                      <span className="edited-tag" title="Changed by the electrician after submitting">Edited</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

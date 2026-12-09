@@ -38,7 +38,7 @@ const serviceHeaders: Record<string, string> = {
   'Content-Type': 'application/json',
 };
 
-type Caller = { profile: { role: string; active: boolean } } | { error: string; status: number };
+type Caller = { profile: { role: string; active: boolean; can_see_pricing?: boolean } } | { error: string; status: number };
 
 async function callerProfile(token: string): Promise<Caller> {
   const userRes = await fetch(`${URL_BASE}/auth/v1/user`, {
@@ -51,7 +51,7 @@ async function callerProfile(token: string): Promise<Caller> {
       : { error: `Couldn't check your sign-in (${userRes.status}).`, status: 502 };
   }
   const user = await userRes.json();
-  const profRes = await fetch(`${URL_BASE}/rest/v1/profiles?id=eq.${user.id}&select=role,active`, { headers: serviceHeaders });
+  const profRes = await fetch(`${URL_BASE}/rest/v1/profiles?id=eq.${user.id}&select=role,active,can_see_pricing`, { headers: serviceHeaders });
   if (!profRes.ok) {
     console.error('profiles lookup failed', profRes.status, await profRes.text());
     return { error: `The invite function couldn't read user profiles (${profRes.status}). Its server key may be invalid.`, status: 500 };
@@ -102,7 +102,8 @@ Deno.serve(async req => {
   const upd = await fetch(`${URL_BASE}/rest/v1/profiles?id=eq.${invited.id}`, {
     method: 'PATCH',
     headers: { ...serviceHeaders, Prefer: 'return=minimal' },
-    body: JSON.stringify({ full_name: fullName, role }),
+    // An administrator without price access can't create one who has it.
+    body: JSON.stringify({ full_name: fullName, role, ...(role === 'admin' && profile.can_see_pricing === false ? { can_see_pricing: false } : {}) }),
   });
   if (!upd.ok) return json({ error: `Invited, but the role could not be set: ${await upd.text()}` }, 500);
 

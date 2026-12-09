@@ -34,7 +34,8 @@ const str = v => (v === null || v === undefined ? '' : String(v));
 
 export default function AdminJobPage() {
   const { jobId } = useParams();
-  const { user } = useAuth();
+  const { user, canSeePricing } = useAuth();
+  const tabs = canSeePricing ? TABS : TABS.filter(t => t.key !== 'pricing');
   const toast = useToast();
   const draft = useJobDraft({ jobId, userId: user.id, editable: true });
   const { job, update, saveNow, reload, loadState, loadError, saveState, saveError } = draft;
@@ -85,7 +86,7 @@ export default function AdminJobPage() {
 
   // Remembered prices: a material that hasn't been priced on this job gets the
   // cost each it was last priced at on any job (shown as "last price").
-  useEffect(() => { lastMaterialPrices().then(rows => setLastPrices(new Map(rows.map(r => [r.description.toLowerCase(), r])))).catch(() => setLastPrices(new Map())); }, []);
+  useEffect(() => { if (!canSeePricing) return; lastMaterialPrices().then(rows => setLastPrices(new Map(rows.map(r => [r.description.toLowerCase(), r])))).catch(() => setLastPrices(new Map())); }, [canSeePricing]);
   useEffect(() => {
     if (prefilled.current || !pricesLoaded || !lastPrices || !job || job.status === 'completed') return;
     prefilled.current = true;
@@ -112,7 +113,7 @@ export default function AdminJobPage() {
       .catch(() => {});
     return () => { live = false; };
   }, [jobId, refreshKey]);
-  useEffect(() => { getAppSettings().then(setSettings).catch(() => {}); loadPricing().catch(e => toast.error(friendlyError(e))); }, [loadPricing, toast]);
+  useEffect(() => { getAppSettings().then(setSettings).catch(() => {}); if (canSeePricing) loadPricing().catch(e => toast.error(friendlyError(e))); }, [loadPricing, toast, canSeePricing]);
 
   // Opening a new submission moves it to "Awaiting review".
   useEffect(() => {
@@ -300,7 +301,7 @@ export default function AdminJobPage() {
             {(s === 'submitted' || s === 'in_review') && (
               <Button icon="undo" onClick={() => setModal('return')}>Return to electrician</Button>
             )}
-            {(s === 'submitted' || s === 'in_review') && (
+            {(s === 'submitted' || s === 'in_review') && canSeePricing && (
               <Button variant="primary" icon="check" onClick={() => setModal('approve')}>Approve</Button>
             )}
             {s === 'completed' && <Button icon="refresh" onClick={() => { setComments(''); setModal('reopen'); }}>Reopen to fix</Button>}
@@ -308,6 +309,14 @@ export default function AdminJobPage() {
         </div>
       </div>
 
+      {job.editedAfterSubmitAt && job.submittedAt && job.editedAfterSubmitAt > job.submittedAt && (s === 'submitted' || s === 'in_review') && (
+        <Notice tone="info" icon="pen" title="Changed after submitting">
+          {job.creatorName || 'The electrician'} changed this job sheet after submitting it (last change {formatDateTime(job.editedAfterSubmitAt)}). The job sheet shows the latest version; see <button type="button" className="link-btn" onClick={() => setTab('history')}>History</button> for exactly what changed.
+        </Notice>
+      )}
+      {!canSeePricing && (s === 'submitted' || s === 'in_review') && (
+        <p className="muted small">Pricing and approval are done by an administrator who can see prices.</p>
+      )}
       {s === 'returned' && <Notice tone="warn" icon="alert" title="Returned to the electrician"><p className="prewrap">{job.returnComments}</p></Notice>}
       {s === 'draft' && (
         <Notice tone="info" icon="clock" title="Draft – not submitted yet">
@@ -322,7 +331,7 @@ export default function AdminJobPage() {
       <div className="admin-grid">
         <div className="admin-main">
           <div className="tabs" role="tablist">
-            {TABS.map(t => (
+            {tabs.map(t => (
               <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
                 className={`tab ${tab === t.key ? 'is-active' : ''}`} onClick={() => setTab(t.key)}>
                 <Icon name={t.icon} size={16} /> {t.label}
@@ -353,12 +362,12 @@ export default function AdminJobPage() {
         </div>
 
         <aside className="admin-side">
-          <div className="card side-card">
+          {canSeePricing && <div className="card side-card">
             <h3>Total</h3>
             <p className="side-total">{totals && pricing?.saved ? formatCents(totals.totalIncGstCents) : '—'}</p>
             <p className="muted small">{pricing?.saved ? (pricingDirty ? 'Unsaved changes' : 'inc GST') : 'Not priced yet'}</p>
             <Button size="sm" icon="dollar" onClick={() => setTab('pricing')}>Open pricing</Button>
-          </div>
+          </div>}
           <div className="card side-card">
             <h3>Documents</h3>
             <ul className="doc-list">
@@ -377,7 +386,7 @@ export default function AdminJobPage() {
                   </li>
                 );
               })()}
-              {job.pdfs.filter(p => p.kind === 'pdf_approved').map(p => (
+              {canSeePricing && job.pdfs.filter(p => p.kind === 'pdf_approved').map(p => (
                 <li key={p.id}>
                   <span>Final job sheet v{p.version} <span className="muted small">{formatDateTime(p.createdAt)}</span></span>
                   <span className="doc-actions">
@@ -389,7 +398,7 @@ export default function AdminJobPage() {
                 </li>
               ))}
             </ul>
-            {(s === 'approved' || s === 'completed') && !files?.removedAt && (
+            {(s === 'approved' || s === 'completed') && !files?.removedAt && canSeePricing && (
               <Button size="sm" icon="refresh" onClick={regenerateFinal} loading={busy === 'regen'}>Regenerate final PDF</Button>
             )}
           </div>
@@ -456,7 +465,7 @@ export default function AdminJobPage() {
         <p>This permanently deletes this job's <strong>{files?.photos ?? 0} photo(s)</strong> and <strong>{files?.pdfs ?? 0} PDF(s)</strong> ({formatBytes(files?.bytes)}) from cloud storage.</p>
         <p className="muted small">Kept: all job details, labour, materials, installation checks and readings, signatures, the site map, pricing and the full history. A new PDF can still be made without the photos.</p>
         <div className="toolbar">
-          <Button icon="download" onClick={() => downloadPdf('pdf_approved')} loading={busy === 'pdf'}>Download approved PDF</Button>
+          {canSeePricing && <Button icon="download" onClick={() => downloadPdf('pdf_approved')} loading={busy === 'pdf'}>Download approved PDF</Button>}
         </div>
         <label className={`confirm ${savedLocally ? '' : 'confirm-pending'}`}>
           <input type="checkbox" checked={savedLocally} onChange={e => setSavedLocally(e.target.checked)} />

@@ -12,7 +12,7 @@ const clean = s => s.replace(/[,()"'%*\\]/g, ' ').trim();
 export async function listJobs({ status, search, electrician, from, to } = {}) {
   let q = supabase
     .from('jobs')
-    .select('id, status, client_order, address, job_date, created_at, updated_at, submitted_at, approved_at, created_by, creator:profiles!jobs_created_by_fkey(full_name, email), pricing:job_pricing(invoice_number)')
+    .select('id, status, client_order, address, job_date, created_at, updated_at, submitted_at, approved_at, edited_after_submit_at, created_by, creator:profiles!jobs_created_by_fkey(full_name, email), pricing:job_pricing(invoice_number)')
     .order('updated_at', { ascending: false })
     .limit(500);
   if (status && status !== 'all') q = q.eq('status', status);

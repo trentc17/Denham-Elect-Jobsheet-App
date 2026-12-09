@@ -214,8 +214,16 @@ test('submission: declaration required, idempotent, then locked', async () => {
   const { data: subs } = await A.from('job_submissions').select('version').eq('job_id', jobA);
   assert.equal(subs.length, 1);
 
-  const locked = await A.rpc('save_job', { p_job: { ...job, details: { ...job.details, address: 'changed' } } });
-  assert.ok(locked.error, 'cannot edit after submit');
+  // Electricians can still fix their own job after submitting (until it's approved);
+  // the office sees it flagged as edited after submission.
+  const fixAfter = await A.rpc('save_job', { p_job: { ...job, declaration: true, details: { ...job.details, address: '1 Test St, Denham WA (fixed)' } } });
+  assert.ifError(fixAfter.error);
+  const { data: flagged } = await A.from('jobs').select('status, address, edited_after_submit_at').eq('id', jobA).single();
+  assert.equal(flagged.status, 'submitted', 'still submitted');
+  assert.equal(flagged.address, '1 Test St, Denham WA (fixed)');
+  assert.ok(flagged.edited_after_submit_at, 'flagged as edited after submission');
+  const otherTry = await users.elecB.client.rpc('save_job', { p_job: { ...job, details: { ...job.details, address: 'hijack' } } });
+  assert.ok(otherTry.error, 'other electricians still cannot edit it');
   const del = await A.from('jobs').delete().eq('id', jobA).select();
   assert.equal(del.data?.length ?? 0, 0, 'cannot delete submitted job');
   const subUpd = await A.from('job_submissions').update({ snapshot: {} }).eq('job_id', jobA).select();
@@ -326,7 +334,7 @@ test('free plan support: keep-alive, storage usage and freeing space', async () 
   const after = (await Ad.rpc('get_job', { p_job_id: jobA })).data;
   assert.equal(after.photos.length, 0);
   assert.equal(after.pdfs.length, 0);
-  assert.equal(after.details.address, '1 Test St, Denham WA', 'job details kept');
+  assert.equal(after.details.address, '1 Test St, Denham WA (fixed)', 'job details kept');
   assert.equal(after.signatures.client.namePosition, 'J Smith - Owner', 'signatures kept');
   const { data: reviews } = await Ad.from('job_reviews').select('action').eq('job_id', jobA);
   assert.ok(reviews.some(r => r.action === 'files_removed'), 'recorded in history');
@@ -521,4 +529,51 @@ test('maintenance schedule: whole team can view, edit and tick off; next date is
   assert.ifError((await A.from('maintenance_items').delete().eq('id', item.id)).error);
   const { count: left } = await Ad.from('maintenance_dates').select('id', { count: 'exact', head: true }).eq('item_id', item.id);
   assert.equal(left, 0, 'dates removed with the site');
+});
+
+test('administrator without price access: full admin controls, no prices', async () => {
+  await makeUser('admin2', 'admin');
+  assert.ifError((await service.from('profiles').update({ can_see_pricing: false }).eq('id', users.admin2.id)).error);
+  const N = users.admin2.client, Ad = users.admin.client, A = users.elecA.client;
+
+  // A submitted job with pricing and a priced final PDF on file
+  const id = randomUUID();
+  assert.ifError((await A.rpc('save_job', { p_job: sampleJob(id, { declaration: true }) })).error);
+  assert.ifError((await A.rpc('submit_job', { p_job_id: id })).error);
+  assert.ifError((await Ad.from('job_pricing').upsert({ job_id: id, invoice_number: 'INV-9', total_inc_gst: 500, gst_rate: 0.1 })).error);
+  await service.storage.from('job-files').upload(`${id}/approved/a.pdf`, Buffer.from('%PDF'), { contentType: 'application/pdf', upsert: true });
+  await service.storage.from('job-files').upload(`${id}/photos/p.jpg`, Buffer.from('jpg'), { contentType: 'image/jpeg', upsert: true });
+
+  // Admin controls still work: sees and reviews the job, corrects it, sees the change log
+  const { data: seen } = await N.from('jobs').select('id').eq('id', id);
+  assert.equal(seen.length, 1);
+  assert.ifError((await N.rpc('start_review', { p_job_id: id })).error);
+  const job = (await N.rpc('get_job', { p_job_id: id })).data;
+  assert.ifError((await N.rpc('save_job', { p_job: { ...job, details: { ...job.details, meterNumber: 'M-NEW' } } })).error);
+  const { data: log } = await N.from('audit_log').select('table_name').eq('job_id', id);
+  assert.ok(log.some(l => l.table_name === 'jobs'), 'sees job corrections');
+  assert.ok(!log.some(l => l.table_name === 'job_pricing'), 'but not pricing changes');
+  assert.ok((await N.storage.from('job-files').download(`${id}/photos/p.jpg`)).data, 'can open photos');
+
+  // …but no prices anywhere
+  assert.equal((await N.from('job_pricing').select('*').eq('job_id', id)).data.length, 0);
+  assert.equal((await N.from('pricing_settings').select('*')).data.length, 0);
+  assert.ok((await N.from('job_pricing').upsert({ job_id: id, total_inc_gst: 1 })).error, 'cannot write pricing');
+  assert.ok((await N.rpc('last_material_prices')).error);
+  assert.ok((await N.rpc('approve_job', { p_job_id: id })).error, 'cannot approve');
+  assert.ok(!(await N.storage.from('job-files').download(`${id}/approved/a.pdf`)).data, 'cannot open priced PDFs');
+  const sum = (await N.rpc('dashboard_summary')).data;
+  assert.equal(Number(sum.month.totalIncGst), 0);
+
+  // Can't give themselves (or a new admin) price access
+  assert.ok((await N.from('profiles').update({ can_see_pricing: true }).eq('id', users.admin2.id)).error);
+  assert.ifError((await N.from('profiles').update({ role: 'admin' }).eq('id', users.elecB.id)).error);
+  const { data: promoted } = await service.from('profiles').select('role, can_see_pricing').eq('id', users.elecB.id).single();
+  assert.deepEqual(promoted, { role: 'admin', can_see_pricing: false }, 'new admin made by them has no price access');
+  await service.from('profiles').update({ role: 'electrician', can_see_pricing: true }).eq('id', users.elecB.id);
+
+  // The boss can switch it on and off
+  assert.ifError((await Ad.from('profiles').update({ can_see_pricing: true }).eq('id', users.admin2.id)).error);
+  assert.equal((await N.from('job_pricing').select('invoice_number').eq('job_id', id)).data[0].invoice_number, 'INV-9');
+  assert.ifError((await Ad.from('profiles').update({ can_see_pricing: false }).eq('id', users.admin2.id)).error);
 });

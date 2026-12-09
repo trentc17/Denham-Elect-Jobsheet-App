@@ -9,7 +9,7 @@ import { formatDate } from '../../lib/format';
 import { TRADE_ROLES } from '../../lib/jobModel';
 
 export default function UsersPage() {
-  const { user } = useAuth();
+  const { user, canSeePricing } = useAuth();
   const toast = useToast();
   const [people, setPeople] = useState(null);
   const [inviting, setInviting] = useState(false);
@@ -107,6 +107,20 @@ export default function UsersPage() {
                     <option value="">No job role</option>
                     {TRADE_ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
                   </select>
+                  {p.role === 'admin' && (canSeePricing ? (
+                    <select
+                      value={p.can_see_pricing === false ? 'no' : 'yes'}
+                      aria-label={`Price access for ${p.email}`}
+                      title="Whether this administrator can see prices"
+                      disabled={busy === p.id}
+                      onChange={e => change(p, { can_see_pricing: e.target.value === 'yes' }, e.target.value === 'yes' ? `${p.full_name || p.email} can now see prices.` : `Prices are now hidden from ${p.full_name || p.email}.`)}
+                    >
+                      <option value="yes">Can see prices</option>
+                      <option value="no">Prices hidden</option>
+                    </select>
+                  ) : (
+                    <span className="muted small">{p.can_see_pricing === false ? 'Prices hidden' : 'Can see prices'}</span>
+                  ))}
                   <Button size="sm" variant={p.active ? 'ghost' : 'secondary'} disabled={busy === p.id || p.id === user.id}
                     onClick={() => change(p, { active: !p.active }, p.active ? 'Account deactivated.' : 'Account reactivated.')}>
                     {p.active ? 'Deactivate' : 'Reactivate'}
@@ -121,6 +135,7 @@ export default function UsersPage() {
           </ul>
         )}
       </Section>
+      <p className="muted small"><strong>Prices hidden</strong> – an administrator who keeps all the admin controls (reviewing, correcting, returning, users, settings, maintenance) but can't see any pricing, totals, rates or priced PDFs, and can't approve jobs. Only an administrator who can see prices can change this.</p>
       <p className="muted small">The <strong>job role</strong> (Tradesman, Senior Apprentice, Junior Apprentice) decides which labour line a person's hours are added to when they're picked on a job sheet. Deactivated users can't sign in to see or change any job. Their past jobs stay in the history.</p>
 
       <Modal open={!!editing} title="Edit name" onClose={() => setEditing(null)}

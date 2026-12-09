@@ -126,6 +126,7 @@ export function normalizeJob(j = {}) {
     createdAt: j.createdAt || null,
     updatedAt: j.updatedAt || null,
     submittedAt: j.submittedAt || null,
+    editedAfterSubmitAt: j.editedAfterSubmitAt || null,
     submissionVersion: j.submissionVersion || 0,
     approvedAt: j.approvedAt || null,
     completedAt: j.completedAt || null,
@@ -185,7 +186,8 @@ function storedOnly(v) {
   return v && !String(v).startsWith('data:') ? v : null;
 }
 
-export const isEditableStatus = status => status === 'draft' || status === 'returned';
+/** Electricians can keep editing their job until the office approves it. */
+export const isEditableStatus = status => ['draft', 'returned', 'submitted', 'in_review'].includes(status);
 
 export function checkProgress(job) {
   const results = job.checks.results;
