@@ -95,9 +95,9 @@ export default function StepReview({ job, update, editable, issues, onGoto, sett
         </label>
       </Section>
 
-      {!editable && job.status !== 'draft' && mode !== 'admin' && (
-        <Notice tone="info" icon="clock" title="Submitted to the office">
-          This job is locked while the office reviews it. If something needs changing, the office can return it to you.
+      {!editable && job.status === 'completed' && mode !== 'admin' && (
+        <Notice tone="info" icon="clock" title="Approved">
+          This job has been approved. If something needs changing, ask the office to reopen it.
         </Notice>
       )}
     </>

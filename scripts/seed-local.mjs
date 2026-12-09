@@ -12,6 +12,7 @@ export const DEMO = {
   admin: { email: 'office@denham.test', password: 'Office-pass-123', full_name: 'Office Admin', role: 'admin' },
   sparky: { email: 'sam@denham.test', password: 'Sparky-pass-123', full_name: 'Sam Sparks', role: 'electrician', trade_role: 'tradesman' },
   sparky2: { email: 'alex@denham.test', password: 'Sparky-pass-123', full_name: 'Alex Volt', role: 'electrician', trade_role: 'apprentice' },
+  lead: { email: 'lead@denham.test', password: 'Lead-pass-123', full_name: 'Lee Lead', role: 'admin', can_see_pricing: false },
 };
 
 export async function seed() {
@@ -25,7 +26,7 @@ export async function seed() {
       if (error) throw error;
       user = data.user;
     }
-    const { error } = await sb.from('profiles').update({ role: u.role, full_name: u.full_name, active: true, trade_role: u.trade_role || null }).eq('id', user.id);
+    const { error } = await sb.from('profiles').update({ role: u.role, full_name: u.full_name, active: true, trade_role: u.trade_role || null, can_see_pricing: u.can_see_pricing !== false }).eq('id', user.id);
     if (error) throw error;
   }
   await sb.from('pricing_settings').update({ tradesman_rate: 110, senior_apprentice_rate: 85, apprentice_rate: 60 }).eq('id', true);

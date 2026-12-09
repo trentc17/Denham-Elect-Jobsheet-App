@@ -42,6 +42,7 @@ export default function JobEditorPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [justSubmitted, setJustSubmitted] = useState(false);
+  const [fixing, setFixing] = useState(false); // editing a job that's already been submitted
 
   useEffect(() => { getAppSettings().then(setSettings).catch(() => setSettings({})); }, []);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [step]);
@@ -145,8 +146,10 @@ export default function JobEditorPage() {
     </div>
   );
 
+  const withOffice = job.status === 'submitted' || job.status === 'in_review';
+
   // ---------------------- read-only (submitted) view ----------------------
-  if (!editable) {
+  if (!editable || (withOffice && !fixing)) {
     return (
       <div className="page-narrow">
         {header}
@@ -154,6 +157,15 @@ export default function JobEditorPage() {
           <Notice tone="success" icon="check" title="Submitted – thank you">
             The office has been notified and will review this job. You'll see it here if anything needs correcting.
           </Notice>
+        )}
+        {editable && withOffice && (
+          <Notice tone="info" icon="pen" title="Spotted a mistake?">
+            You can still fix this job sheet until the office approves it. Your changes save automatically and the office sees them.
+            <div><Button size="sm" variant="primary" icon="pen" onClick={() => { setFixing(true); setStep(0); }}>Fix a mistake</Button></div>
+          </Notice>
+        )}
+        {!editable && job.status === 'completed' && (
+          <Notice tone="info" icon="check">This job has been approved. If something needs changing, ask the office to reopen it.</Notice>
         )}
         <div className="toolbar">
           <Button icon="download" onClick={downloadSubmitted} loading={previewing}>Download PDF</Button>
@@ -176,6 +188,11 @@ export default function JobEditorPage() {
         </Notice>
       )}
       {saveState === 'locked' && <Notice tone="danger" icon="alert">{saveError}</Notice>}
+      {withOffice && (
+        <Notice tone="info" icon="pen" title="Editing a submitted job sheet">
+          Changes save automatically and the office sees them – there's no need to submit again. Tap <strong>Finished</strong> when you're done.
+        </Notice>
+      )}
 
       <StepNav step={step} setStep={setStep} done={done} />
 
@@ -198,6 +215,12 @@ export default function JobEditorPage() {
             <Button variant="primary" iconRight="chevronRight" onClick={() => setStep(s => s + 1)}>
               {step === 0 ? 'Installation checks' : 'Review'}
             </Button>
+          ) : withOffice ? (
+            <Button variant="primary" icon="check" onClick={async () => {
+              try { await saveNow(); } catch { /* shown by the save indicator */ }
+              setFixing(false);
+              toast.success('Changes saved – the office can see them.');
+            }}>Finished</Button>
           ) : (
             <Button
               variant="primary"
@@ -222,7 +245,7 @@ export default function JobEditorPage() {
         onCancel={() => setConfirmSubmit(false)}
         onConfirm={doSubmit}
       >
-        <p>Once submitted the job sheet is locked and sent to the office for review and pricing.</p>
+        <p>The job sheet goes to the office for review and pricing. If you spot a mistake afterwards, you can still fix it until the office approves it.</p>
         {issues.filter(i => i.warning).length > 0 && (
           <ul className="issues compact">
             {issues.filter(i => i.warning).map(i => <li key={i.field} className="issue-warn"><Icon name="alert" size={15} /> {i.message}</li>)}

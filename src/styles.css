@@ -682,3 +682,4 @@ a { color: var(--gold-dark); }
 .mx-reminder { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 14px; border-radius: var(--radius); background: #fbf1d9; border: 1px solid var(--gold); color: var(--text); text-decoration: none; font-size: .9rem; }
 .mx-reminder > svg:first-child { color: var(--gold-dark); flex-shrink: 0; }
 .mx-reminder span { flex: 1; }
+.edited-tag { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: #e7eefb; color: #2c5aa0; font-size: .7rem; font-weight: 700; vertical-align: middle; }
