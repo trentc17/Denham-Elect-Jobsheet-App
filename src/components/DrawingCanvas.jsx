@@ -5,7 +5,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
  * `value` is a data URL or image URL drawn as the starting picture.
  */
 const DrawingCanvas = forwardRef(function DrawingCanvas(
-  { width = 1200, height = 500, value, onStroke, color = '#111111', lineWidth = 4, className = '', ariaLabel },
+  { width = 1200, height = 500, value, onStroke, color = '#111111', lineWidth = 4, className = '', ariaLabel, locked = false },
   ref,
 ) {
   const canvasRef = useRef(null);
@@ -40,6 +40,7 @@ const DrawingCanvas = forwardRef(function DrawingCanvas(
   };
 
   const down = e => {
+    if (locked) return; // locked: touches scroll the page instead of drawing
     e.preventDefault();
     const canvas = canvasRef.current;
     canvas.setPointerCapture?.(e.pointerId);
@@ -114,7 +115,7 @@ const DrawingCanvas = forwardRef(function DrawingCanvas(
       ref={canvasRef}
       width={width}
       height={height}
-      className={`draw-canvas ${className}`}
+      className={`draw-canvas ${locked ? 'is-locked' : ''} ${className}`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

@@ -683,3 +683,8 @@ a { color: var(--gold-dark); }
 .mx-reminder > svg:first-child { color: var(--gold-dark); flex-shrink: 0; }
 .mx-reminder span { flex: 1; }
 .edited-tag { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: #e7eefb; color: #2c5aa0; font-size: .7rem; font-weight: 700; vertical-align: middle; }
+.map-wrap { position: relative; }
+.map-wrap.is-active .map-canvas { border-color: var(--gold); border-style: solid; box-shadow: 0 0 0 3px rgba(212,164,72,.18); }
+.draw-canvas.is-locked { touch-action: auto; cursor: default; }
+.map-unlock { position: absolute; inset: 0; display: grid; place-items: center; border: 0; border-radius: 10px; background: rgba(255,255,255,.08); color: inherit; }
+.map-unlock span { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: rgba(17,17,17,.78); color: #fff; font-weight: 600; font-size: .86rem; box-shadow: var(--shadow-sm); }
