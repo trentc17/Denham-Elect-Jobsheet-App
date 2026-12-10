@@ -115,7 +115,7 @@ export default function AdminJobPage() {
   }, [jobId, refreshKey]);
   useEffect(() => { getAppSettings().then(setSettings).catch(() => {}); if (canSeePricing) loadPricing().catch(e => toast.error(friendlyError(e))); }, [loadPricing, toast, canSeePricing]);
 
-  // Opening a new submission moves it to "Awaiting review".
+  // Opening a new submission marks it as opened (still listed under New submissions).
   useEffect(() => {
     if (job?.status === 'submitted' && !reviewStarted.current) {
       reviewStarted.current = true;
@@ -507,9 +507,9 @@ export default function AdminJobPage() {
         footer={<>
           <Button onClick={() => setModal(null)}>No</Button>
           <Button variant="primary" icon="refresh" loading={busy === 'reopen'}
-            onClick={() => run('reopen', () => reopenJob(job.id, comments.trim()), 'Job reopened – it’s back in Awaiting review so you can fix it.')}>Yes, reopen</Button>
+            onClick={() => run('reopen', () => reopenJob(job.id, comments.trim()), 'Job reopened – it’s back in New submissions so you can fix it.')}>Yes, reopen</Button>
         </>}>
-        <p>The job goes back to <strong>Awaiting review</strong> so you can:</p>
+        <p>The job goes back to <strong>New submissions</strong> so you can:</p>
         <ul className="small">
           <li>fix details on the <em>Correct</em> tab, or change the pricing,</li>
           <li>send it back to the electrician with <em>Return to electrician</em>,</li>

@@ -11,7 +11,6 @@ import SummaryCard from './SummaryCard';
 const TABS = [
   { key: 'draft', label: 'Drafts in progress', icon: 'pen' },
   { key: 'submitted', label: 'New submissions', icon: 'send' },
-  { key: 'in_review', label: 'Awaiting review', icon: 'eye' },
   { key: 'returned', label: 'Returned for correction', icon: 'alert' },
   { key: 'completed', label: 'Completed', icon: 'check' },
 ];

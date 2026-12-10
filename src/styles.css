@@ -545,7 +545,7 @@ a { color: var(--gold-dark); }
   .sign-grid, .sig-view-grid { grid-template-columns: 1fr 1fr; }
   .photo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bottom-progress { display: inline; }
-  .stat-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .stat-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .filters { grid-template-columns: 2fr 1fr 1fr; }
   .hero { padding: 28px 28px; }
   .dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }

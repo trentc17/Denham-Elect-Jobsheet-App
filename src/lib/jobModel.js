@@ -11,7 +11,7 @@ export const uid = () =>
 export const STATUS_LABELS = {
   draft: 'Draft',
   submitted: 'Submitted',
-  in_review: 'In review',
+  in_review: 'Submitted', // opened by the office – shown the same as a new submission
   returned: 'Returned',
   approved: 'Approved',
   completed: 'Completed',
