@@ -472,8 +472,9 @@ test('suggestions and dashboard summary', async () => {
   // Another electrician gets the customer and material as suggestions (not the job itself)
   const { data: cust, error: ce } = await B.rpc('customer_suggestions');
   assert.ifError(ce);
-  const c = cust.find(x => x.client_order === `Acme Mining ${id.slice(0, 6)}`);
-  assert.deepEqual([c.address, c.email], ['7 Pit Rd', 'ops@acme.test']);
+  const c = cust.find(x => x.address === '7 Pit Rd');
+  assert.deepEqual([c.meter_number, c.email], ['M-123', 'ops@acme.test']);
+  assert.ok(!('client_order' in c), 'order numbers are not remembered');
   const { data: mats } = await B.rpc('material_suggestions');
   assert.equal(mats.find(m => m.description === mat.description)?.supplier, 'Rexel');
   const anon = createClient(URL, ANON, { auth: { persistSession: false } });

@@ -161,8 +161,13 @@ test('electrician fills in the whole job sheet on an iPhone and submits it', asy
   await p.getByLabel('MEN removed test N–E volts').fill('0');
   await p.getByLabel('Comments', { exact: true }).fill('Customer advised to replace old smoke alarms.');
   await p.getByLabel('Map notes').fill('Meter box on north wall, underground supply from street pit.');
+  // The map is locked until tapped, so scrolling over it never draws
+  await p.locator('.map-unlock').waitFor();
+  await p.getByRole('button', { name: 'Tap to draw' }).click();
   await draw(p, p.locator('.map-canvas'), [[0.1, 0.8], [0.3, 0.3], [0.6, 0.35], [0.9, 0.2]]);
   await draw(p, p.locator('.map-canvas'), [[0.5, 0.9], [0.5, 0.1]]);
+  await p.getByRole('button', { name: 'Done drawing' }).click();
+  await p.locator('.map-unlock').waitFor();
   await p.locator('input[type=file][accept="image/*"][multiple]').setInputFiles('e2e/fixtures/switchboard.jpg');
   await p.getByLabel('Caption for photo 1').fill('New switchboard');
   await waitSaved(p);

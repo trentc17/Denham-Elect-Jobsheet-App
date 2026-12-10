@@ -2,8 +2,8 @@ import { useId, useMemo, useState } from 'react';
 
 /**
  * Job address with suggestions from past jobs (customers are remembered by
- * address). Picking one fills in the address, and the client's email – and
- * the client name if it's still empty.
+ * address). Picking one fills in the address, meter number and client email –
+ * never the client name / order number, which changes from job to job.
  */
 export default function AddressField({ value, onChange, onPick, customers, readOnly, error }) {
   const id = 'address';
@@ -51,7 +51,7 @@ export default function AddressField({ value, onChange, onPick, customers, readO
             <li key={c.address} role="option" aria-selected={i === active}>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => pick(c)}>
                 <strong>{c.address}</strong>
-                {(c.client_order || c.email) && <span className="muted small">{[c.client_order, c.email].filter(Boolean).join(' · ')}</span>}
+                {(c.meter_number || c.email) && <span className="muted small">{[c.meter_number && `Meter ${c.meter_number}`, c.email].filter(Boolean).join(' · ')}</span>}
               </button>
             </li>
           ))}

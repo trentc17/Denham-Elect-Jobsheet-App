@@ -121,7 +121,7 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
           <Field label="Elect. Safety Cert. #" value={d.safetyCertificate} onChange={v => setDetail('safetyCertificate', v)} readOnly={ro} autoComplete="off" />
           <AddressField value={d.address} customers={customers} readOnly={ro} error={errors.address}
             onChange={v => setDetail('address', v)}
-            onPick={c => update(j => ({ ...j, details: { ...j.details, address: c.address, email: c.email || j.details.email, clientOrder: j.details.clientOrder.trim() ? j.details.clientOrder : (c.client_order || '') } }))} />
+            onPick={c => update(j => ({ ...j, details: { ...j.details, address: c.address, email: c.email || j.details.email, meterNumber: c.meter_number || j.details.meterNumber } }))} />
           <Field label="Job date" type="date" value={d.jobDate} onChange={v => setDetail('jobDate', v)} readOnly={ro} />
         </div>
       </Section>
