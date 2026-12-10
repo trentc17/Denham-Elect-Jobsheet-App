@@ -68,7 +68,7 @@ async function cachedRpc(fn, cacheKey) {
   }
 }
 
-/** Past customers (client_order, address, email), for suggestions while typing. */
+/** Remembered site details per address (address, meter_number, email), for suggestions while typing. */
 export const customerSuggestions = () => cachedRpc('customer_suggestions', 'denham-customers');
 /** Materials used before (description, supplier, uses), most used first. */
 export const materialSuggestions = () => cachedRpc('material_suggestions', 'denham-materials');
