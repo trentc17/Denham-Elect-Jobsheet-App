@@ -15,7 +15,9 @@ export async function listJobs({ status, search, electrician, from, to } = {}) {
     .select('id, status, client_order, address, job_date, created_at, updated_at, submitted_at, approved_at, edited_after_submit_at, created_by, creator:profiles!jobs_created_by_fkey(full_name, email), pricing:job_pricing(invoice_number)')
     .order('updated_at', { ascending: false })
     .limit(500);
-  if (status && status !== 'all') q = q.eq('status', status);
+  // "New submissions" covers jobs the office has opened but not finished too.
+  if (status === 'submitted') q = q.in('status', ['submitted', 'in_review']);
+  else if (status && status !== 'all') q = q.eq('status', status);
   if (status === 'all' || !status) q = q.neq('status', 'draft');
   if (electrician) q = q.eq('created_by', electrician);
   if (from) q = q.gte('job_date', from);
@@ -33,7 +35,11 @@ export async function listJobs({ status, search, electrician, from, to } = {}) {
 
 export async function statusCounts() {
   const rows = unwrap(await supabase.from('jobs').select('status'));
-  return rows.reduce((acc, r) => ({ ...acc, [r.status]: (acc[r.status] || 0) + 1 }), {});
+  // Opened-but-unfinished jobs count as new submissions.
+  return rows.reduce((acc, r) => {
+    const k = r.status === 'in_review' ? 'submitted' : r.status;
+    return { ...acc, [k]: (acc[k] || 0) + 1 };
+  }, {});
 }
 
 export async function listProfiles() {

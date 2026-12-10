@@ -1,29 +1,30 @@
 import { useId, useMemo, useState } from 'react';
 
 /**
- * Client name / order # with suggestions from past jobs. Picking one fills in
- * the address and email too.
+ * Job address with suggestions from past jobs (customers are remembered by
+ * address). Picking one fills in the address, and the client's email – and
+ * the client name if it's still empty.
  */
-export default function CustomerField({ value, onChange, onPick, customers, readOnly, error }) {
-  const id = 'clientOrder';
+export default function AddressField({ value, onChange, onPick, customers, readOnly, error }) {
+  const id = 'address';
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const q = value.trim().toLowerCase();
+  const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const q = norm(value);
   const matches = useMemo(() => {
     if (q.length < 2) return [];
     return customers
-      .filter(c => c.client_order.toLowerCase().includes(q) && c.client_order.toLowerCase() !== q)
-      .sort((a, b) => Number(b.client_order.toLowerCase().startsWith(q)) - Number(a.client_order.toLowerCase().startsWith(q)))
+      .filter(c => norm(c.address).includes(q) && norm(c.address) !== q)
+      .sort((a, b) => Number(norm(b.address).startsWith(q)) - Number(norm(a.address).startsWith(q)))
       .slice(0, 6);
   }, [customers, q]);
   const show = open && !readOnly && matches.length > 0;
-
   const pick = c => { onPick(c); setOpen(false); setActive(-1); };
 
   return (
-    <div className={`field suggest-field ${error ? 'field-error' : ''}`}>
-      <label htmlFor={id}>Client name / Order #<span className="req" aria-hidden> *</span></label>
+    <div className={`field field-wide suggest-field ${error ? 'field-error' : ''}`}>
+      <label htmlFor={id}>Job address<span className="req" aria-hidden> *</span></label>
       <input
         id={id}
         value={value}
@@ -45,12 +46,12 @@ export default function CustomerField({ value, onChange, onPick, customers, read
         }}
       />
       {show && (
-        <ul className="suggest-list" id={listId} role="listbox" aria-label="Past customers">
+        <ul className="suggest-list" id={listId} role="listbox" aria-label="Past job addresses">
           {matches.map((c, i) => (
-            <li key={c.client_order} role="option" aria-selected={i === active}>
+            <li key={c.address} role="option" aria-selected={i === active}>
               <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => pick(c)}>
-                <strong>{c.client_order}</strong>
-                {(c.address || c.email) && <span className="muted small">{[c.address, c.email].filter(Boolean).join(' · ')}</span>}
+                <strong>{c.address}</strong>
+                {(c.client_order || c.email) && <span className="muted small">{[c.client_order, c.email].filter(Boolean).join(' · ')}</span>}
               </button>
             </li>
           ))}

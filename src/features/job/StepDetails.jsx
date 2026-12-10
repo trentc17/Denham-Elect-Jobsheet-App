@@ -6,7 +6,7 @@ import { sanitizeDecimal, formatCents, toCents, formatDate } from '../../lib/for
 import { computeHours } from './rows';
 import { useTeam } from './useTeam';
 import TimeField from './TimeField';
-import CustomerField from './CustomerField';
+import AddressField from './AddressField';
 import { useSuggestions } from './useSuggestions';
 
 const OTHER = '__other';
@@ -116,12 +116,12 @@ export default function StepDetails({ job, update, editable, errors = {} }) {
       <Section title="Job details" subtitle="The header of the paper job sheet.">
         <div className="form-grid">
           <Field label="Meter #" value={d.meterNumber} onChange={v => setDetail('meterNumber', v)} readOnly={ro} autoComplete="off" />
-          <CustomerField value={d.clientOrder} customers={customers} readOnly={ro} error={errors.clientOrder}
-            onChange={v => setDetail('clientOrder', v)}
-            onPick={c => update(j => ({ ...j, details: { ...j.details, clientOrder: c.client_order, address: c.address || j.details.address, email: c.email || j.details.email } }))} />
+          <Field id="clientOrder" label="Client name / Order #" value={d.clientOrder} onChange={v => setDetail('clientOrder', v)} readOnly={ro} error={errors.clientOrder} required />
           <TradesmanField value={d.tradesperson} team={team} onChange={v => setDetail('tradesperson', v)} readOnly={ro} error={errors.tradesperson} />
           <Field label="Elect. Safety Cert. #" value={d.safetyCertificate} onChange={v => setDetail('safetyCertificate', v)} readOnly={ro} autoComplete="off" />
-          <Field id="address" wide label="Job address" value={d.address} onChange={v => setDetail('address', v)} readOnly={ro} error={errors.address} required autoComplete="street-address" />
+          <AddressField value={d.address} customers={customers} readOnly={ro} error={errors.address}
+            onChange={v => setDetail('address', v)}
+            onPick={c => update(j => ({ ...j, details: { ...j.details, address: c.address, email: c.email || j.details.email, clientOrder: j.details.clientOrder.trim() ? j.details.clientOrder : (c.client_order || '') } }))} />
           <Field label="Job date" type="date" value={d.jobDate} onChange={v => setDetail('jobDate', v)} readOnly={ro} />
         </div>
       </Section>
